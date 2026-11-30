@@ -29,6 +29,14 @@ No such phrase -> this document does not apply; push as the skill says.
 0. **Cloud step 0 - runs before every other step and before any checkout.** Both skills carry a step with
    this name (in `auto-sync` it is the numbered step 0; in `review-history` it precedes the lease step 0);
    neither may skip it.
+   0. Enter the repository. A cloud session that has more than one repository attached starts in the
+      parent folder of the checkouts, not inside any of them, so `git rev-parse` fails there and the
+      relative script paths the skills use do not resolve. If `git rev-parse --show-toplevel` fails, `cd`
+      into the checkout of the repository this routine runs for, and confirm with `git remote get-url
+      origin` that it is that repository before any other command. Changing directory is navigation, not
+      a use of the declared authority; the manifest carries `Bash(cd:*)` for it. Git work in a second
+      checkout (a scratch clone, a framework clone beside this one) is done the same way: `cd` there,
+      work, `cd` back.
    1. Record the checked-out branch: `SESSION_BRANCH=$(git rev-parse --abbrev-ref HEAD)`. It is the one
       branch the proxy will accept. If it does not start with `claude/`, the fallback is unavailable: record
       that now, so any refused push ends as `local-only` (step 6).
@@ -126,7 +134,8 @@ proxy refuses the direct push. It stays inside `commit` + `push` even for proces
 The command manifests of `review-history` and `auto-sync` already carry `Bash(gh api repos/*)`, which is
 a *prefix* match and therefore does **not** cover `gh api -X POST repos/...`. They now also list
 `Bash(gh api -X POST repos/*/pulls *)`, `Bash(gh api -X POST repos/*/issues *)` and
-`Bash(gh api -X PUT repos/*/pulls/*/merge *)` (plus `Bash(git remote get-url:*)`) - not a bare
+`Bash(gh api -X PUT repos/*/pulls/*/merge *)` (plus `Bash(git remote get-url:*)` and `Bash(cd:*)`, which
+cloud step 0 needs when the session starts outside the repository) - not a bare
 `-X POST repos/*` / `-X PUT repos/*`, which would also admit collaborator, webhook and settings writes.
 Known limitation of in-prompt allow-lists, stated plainly: the pre-existing read entry
 `Bash(gh api repos/*)` is itself a prefix match and also admits a write whenever `-X`, `-f` or `--input`
@@ -145,7 +154,7 @@ The allow-list and prompt of a cloud routine are frozen at registration. A routi
 change keeps its old prompt, so it knows nothing of the fallback. A human must update it, either by
 re-running `/schedule-process` or by editing the routine on claude.ai: add the three REST patterns
 (`Bash(gh api -X POST repos/*/pulls *)`, `Bash(gh api -X POST repos/*/issues *)`,
-`Bash(gh api -X PUT repos/*/pulls/*/merge *)`) plus `Bash(git remote get-url:*)` to the allowed-command list,
+`Bash(gh api -X PUT repos/*/pulls/*/merge *)`) plus `Bash(git remote get-url:*)` and `Bash(cd:*)` to the allowed-command list,
 and add the fallback sentence from `/schedule-process` to the prompt. A routine prompt is not a framework
 file, so `copier update` cannot change it, and editing it is a human act: it changes a schedule's authority.
 
