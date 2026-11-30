@@ -36,6 +36,7 @@ commands:
   - "Bash(gh api -X POST repos/*/issues *)"
   - "Bash(gh api -X PUT repos/*/pulls/*/merge *)"
   - "Bash(git remote get-url:*)"
+  - "Bash(cd:*)"
   - "Bash(gh pr create:*)"
   - "Bash(gh pr list:*)"
   - "Bash(gh pr view:*)"
