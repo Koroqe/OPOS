@@ -114,9 +114,19 @@ export function isAllowedIgnored(rel, isDir = rel.endsWith('/')) {
   return isDir && p.split('/').pop() === 'node_modules';
 }
 
-function git(args, cwd) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
-  return { status: r.status ?? 1, out: (r.stdout || '').trim(), err: (r.stderr || '').trim(), raw: r.stdout || '' };
+/** Node's default maxBuffer is 1 MiB. `git ls-files -v -z` passes that in a repository of a few tens of thousands of files, and
+ * `git ls-files -s --debug -z` (about 250 bytes per file) passes it much sooner. On overflow spawnSync kills git and returns
+ * status null plus `error` (ENOBUFS), which used to be shown as "exit 1" and refused a clean worktree. 256 MiB covers roughly a
+ * million files; the buffer is only allocated as output arrives, so a small repository pays nothing for the headroom. */
+export const GIT_MAX_BUFFER = 256 * 1024 * 1024;
+
+/** A spawn failure (ENOBUFS, ENOENT, timeout) has no exit status; report it as such instead of a misleading "exit 1". */
+export function git(args, cwd, { maxBuffer = GIT_MAX_BUFFER } = {}) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer });
+  const err = r.error ? `${r.error.code || 'spawn error'}: ${r.error.message}` : (r.stderr || '').trim();
+  // On ENOBUFS git may already have exited, leaving status 0 beside a truncated stdout: a spawn error must never read as success.
+  const status = r.error ? (r.status || 1) : (r.status ?? 1);
+  return { status, out: (r.stdout || '').trim(), err, raw: r.stdout || '' };
 }
 
 const real = (p) => {
@@ -253,7 +263,7 @@ export function hiddenEdits(dir) {
     } else batch.push(p);
   }
   if (batch.length) {
-    const h = spawnSync('git', ['hash-object', '--stdin-paths'], { cwd: dir, input: batch.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const h = spawnSync('git', ['hash-object', '--stdin-paths'], { cwd: dir, input: batch.join('\n') + '\n', encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
     const out = (h.stdout || '').split('\n').filter(Boolean);
     if (h.status !== 0 || out.length !== batch.length) return { error: `git hash-object failed: ${(h.stderr || '').trim() || `exit ${h.status}`}`, paths: [] };
     batch.forEach((p, i) => { if (out[i] !== sha.get(p)) differ.push(p); });

@@ -782,3 +782,18 @@ R3('N3: a skip-worktree symlink replaced by a regular file with the same bytes i
   assert.equal(r.status, CODES.DIRTY, r.stdout);
   assert.ok(fs.existsSync(path.join(wt, 'ln')));
 });
+
+R3('git helper: output over the 1 MiB Node default is returned whole, not reported as "exit 1"', (f) => {
+  const big = path.join(f.repo, 'big.bin');
+  fs.writeFileSync(big, 'x'.repeat(2 * 1024 * 1024));
+  const sha = g(f.repo, 'hash-object', '-w', 'big.bin');
+  const r = WF.git(['cat-file', 'blob', sha], f.repo);
+  assert.equal(r.status, 0, r.err);
+  assert.equal(r.raw.length, 2 * 1024 * 1024);
+});
+
+R3('git helper: a buffer overflow reports ENOBUFS in err, never a bare exit code', (f) => {
+  const r = WF.git(['ls-files', '-s', '--debug', '-z'], f.repo, { maxBuffer: 16 });
+  assert.notEqual(r.status, 0, 'an overflow is a failure, so callers stay fail-closed');
+  assert.match(r.err, /ENOBUFS/);
+});
