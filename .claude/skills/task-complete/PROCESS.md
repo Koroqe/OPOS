@@ -39,9 +39,11 @@ Mirrors the procedure in SKILL.md:
    single-entry auto-pick, or abort with the active list when ambiguous or empty).
 4. Read and validate config.
 5. Resolve `since_sha` via the documented fallback chain.
-6. Build the changelog via `git log <since_sha>..HEAD --oneline --no-merges`.
+6. Build the changelog via `git log <since_sha>..HEAD --oneline --no-merges`; in a range shared with other
+   tasks or scheduled runs, keep only the commits whose `Refs:` trailer names this issue.
 7. Discover PR links via `gh issue view --json closedByPullRequestsReferences`.
-8. Scan commits in range for the `Refs: #<issue>` trailer; collect commits lacking it.
+8. Scan commits in range for the `Refs: #<issue>` trailer; collect commits lacking it (in a shared range,
+   only the untagged ones that touch this task's files).
 9. Render the final comment (summary, changelog, PR links, deliverables, missing-ref warning).
 9b. **Lease gate.** lease.mjs acquire --key "issue:<repo>#<number>"`. `0` proceed · `9` not
     configured, print `lease: not configured, gate skipped` and proceed exactly as before ·
@@ -91,7 +93,7 @@ Mirrors the procedure in SKILL.md:
   existed at all, is now under `tasks/closed/`.
 - `current_task_cache_updated` — the completed issue no longer appears in `.claude/.current-task`;
   other active entries are untouched.
-- `missing_ref_warning_surfaced_if_applicable` — if any commits in range lacked
+- `missing_ref_warning_surfaced_if_applicable` — if step 8 collected any commits lacking
   `Refs: #<issue>`, the warning block is present in the final comment AND printed to stdout;
   vacuously true otherwise.
 - `history_entry_written` — a new file exists under `./history/` with schema-conformant
