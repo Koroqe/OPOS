@@ -118,8 +118,8 @@ or closes them, and the run notes each one in its own record.
 ## Upstream proposals from a cloud run: one branch, so one PR
 
 The one-branch rule holds for the upstream framework repository too. A cloud session can push there only
-to the `claude/*` branch it was assigned in that repository; `propose-to-core`'s per-proposal branch
-(`propose/<file-slug>-<date>`) is refused like any other name. One branch carries one open PR against a
+to the `claude/*` branch it was assigned in that repository; `propose-to-core`'s per-proposal
+`propose/...` branch is refused like any other name. One branch carries one open PR against a
 given base, so **a cloud run opens at most one upstream PR**, whatever cap the invoking skill states
 (`review-history` step 5 allows three).
 
@@ -127,13 +127,14 @@ given base, so **a cloud run opens at most one upstream PR**, whatever cap the i
   open the PR from it via REST, after both redaction gates have passed.
 - When several queued deltas target the same file or the same skill, they may ride in that one PR as
   separate commits, one defect per commit, with every `<file-slug>/<defect-slug>` listed in the PR body;
-  the title names the first. The whole bundle passes the redaction gates as one. Unrelated files are not
-  mixed in to fill the PR.
+  the title names the first. The whole bundle passes the redaction gates as one. Append one LEDGER row per
+  defect, all with that `pr_url`: dedupe matches on the PR title, so a defect with no row of its own would be
+  proposed again. Unrelated files are not mixed in to fill the PR.
 - Every other queued delta stays `open` with the note `deferred to next run (cloud: one upstream PR per
   run)`. When the queue is longer than a few weeks of single PRs, the run record says so and names the way
   out: a manual `/review-history` on a non-cloud runtime, where the skill's own cap applies.
-- No `claude/*` branch in the upstream repository (it was not attached to the routine) means no upstream
-  PR can be opened from this run: take `propose-to-core`'s fallback path (draft plus issue).
+- No `claude/*` branch in a repository this identity may push to (upstream or its own fork): take
+  `propose-to-core`'s fallback path (draft plus issue) for at most one delta per run; the rest stay `open`.
 
 ## Authority and allow-list
 
