@@ -29,6 +29,17 @@ No such phrase -> this document does not apply; push as the skill says.
 0. **Cloud step 0 - runs before every other step and before any checkout.** Both skills carry a step with
    this name (in `auto-sync` it is the numbered step 0; in `review-history` it precedes the lease step 0);
    neither may skip it.
+   0. Enter the repository. A cloud session that has more than one repository attached starts in the
+      parent folder of the checkouts, not inside any of them, so `git rev-parse` fails there and the
+      relative script paths the skills use do not resolve. If `git rev-parse --show-toplevel` fails, or
+      the checkout you are in is not the run's own (its `origin` is not the repository named in the prompt
+      or, when none is named, it has no root `.copier-answers.yml`), `cd` into the checkout whose `origin` (`git remote get-url origin`) is the repository named in the prompt;
+      if none is named, the only one with a root `.copier-answers.yml`; otherwise stop and print `partial`
+      with the checkouts found (there is no repository to write a record in). A checkout of the framework
+      itself holds the same skills, so never pick one by its contents. Changing directory is navigation,
+      not a use of the declared authority: the routine prompt says so, and the command manifest does not
+      list it. Only an invoked `propose-to-core` works in a second checkout, pushing only its proposal's
+      branch after both gates.
    1. Record the checked-out branch: `SESSION_BRANCH=$(git rev-parse --abbrev-ref HEAD)`. It is the one
       branch the proxy will accept. If it does not start with `claude/`, the fallback is unavailable: record
       that now, so any refused push ends as `local-only` (step 6).
@@ -170,7 +181,7 @@ change keeps its old prompt, so it knows nothing of the fallback. A human must u
 re-running `/schedule-process` or by editing the routine on claude.ai: add the three REST patterns
 (`Bash(gh api -X POST repos/*/pulls *)`, `Bash(gh api -X POST repos/*/issues *)`,
 `Bash(gh api -X PUT repos/*/pulls/*/merge *)`) plus `Bash(git remote get-url:*)` to the allowed-command list,
-and add the fallback sentence from `/schedule-process` to the prompt. A routine prompt is not a framework
+and add the repository line and the fallback sentence from `/schedule-process` to the prompt. A routine prompt is not a framework
 file, so `copier update` cannot change it, and editing it is a human act: it changes a schedule's authority.
 
 ## What is NOT verified
