@@ -35,6 +35,9 @@ Calls: none. The checker is a terminal role — a checker that delegates its jud
 - `phase` — `plan` (before an R2 action: what changes, rollback, planned verification) or `result`
   (after the action, or for a "done" claim).
 - optional pointers: issue, PR, file, URL.
+- optional `open_questions` — things the maker wants looked at that are not part of the claim. Answer each
+  one in the output; the answer never changes the verdict. A question that asks whether the claim itself
+  is true, complete or current is part of the claim: count it, and say so in `notes`.
 
 ## Method rules
 
@@ -72,6 +75,7 @@ methods: <n> — <method 1>; <method 2>
 evidence:
   - <command or source> @ <HH:MM UTC> → <trimmed result, or a pointer to it>
 differs_from_maker: <how>
+open_questions: <only when given; each question → answer and evidence; not counted in the VERDICT>
 notes: <anything the human must know; for FAIL — what is actually true>
 ```
 
