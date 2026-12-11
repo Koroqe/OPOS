@@ -76,6 +76,8 @@ Read `.copier-answers.yml` → `_src_path` (parse to `<owner>/<repo>` exactly as
 
 A pre-gate FAIL goes straight to the human-draft path (step 7) — it cannot be argued with.
 
+**How the sweeps above are run.** Run both greps as `LC_ALL=C.UTF-8 command grep`, adding `-E -e '<pattern>'` for the secret shapes, and keep the blocklist file in LF line endings: under a non-UTF-8 locale grep can abort on the non-ASCII punctuation every framework file contains, printing nothing; a shell function wrapped around `grep` can change what it matches; and a CRLF blocklist matches nothing. For the two greps read the exit code, not the output: `1` (no match) is the only clean result; `0` is a hit and any other code is an error, and both are FAIL. The invisible-character sweep keeps its own stricter test above (exit `1` AND the `SWEEP CLEAN <n>` line). Before trusting a clean result, run planted-hit controls, each on a temporary copy of the bundle kept outside the bundle folder and never handed to step 5: one blocklist entry retyped in the opposite case (plus one non-ASCII entry when the list has any), each secret shape on its own, and one U+200B for the invisible-character sweep. Each control must exit `0`.
+
 ### 5. Adversarial review
 
 Spawn the `redaction-reviewer` agent (consult-agent pattern — Task subagent adopting `.claude/agents/company/redaction-reviewer.md`; note RISKS Risks 14/28: this is a simulated consultation, one honest layer among three, not a sandbox). Hand it ONLY the bundle + blocklist. Anything other than the literal `REDACTION: PASS` line — including uncertainty — is a FAIL → step 7.
