@@ -70,7 +70,7 @@ Read `.copier-answers.yml` → `_src_path` (parse to `<owner>/<repo>` exactly as
 
 A pre-gate FAIL goes straight to the human-draft path (step 7) — it cannot be argued with.
 
-**How every sweep above is run.** Pin the locale (`LC_ALL=C.UTF-8 grep ...`): under a non-UTF-8 locale grep can abort on the non-ASCII punctuation every framework file contains, printing nothing. Read the exit code, not the output: `1` (no match) is the only clean result; `0` is a hit and any other code is an error, and both are FAIL. Before trusting a clean result, run a planted-hit control: a copy of the bundle with one blocklist entry appended (for the secret sweep, one secret-shaped string) must exit `0`.
+**How every sweep above is run.** Run grep as `LC_ALL=C.UTF-8 command grep`, adding `-E -e '<pattern>'` for the secret shapes, and keep the blocklist file in LF line endings: under a non-UTF-8 locale grep can abort on the non-ASCII punctuation every framework file contains, printing nothing; a shell function wrapped around `grep` can change what it matches; and a CRLF blocklist matches nothing. Read the exit code, not the output: `1` (no match) is the only clean result; `0` is a hit and any other code is an error, and both are FAIL. Before trusting a clean result, run planted-hit controls, each on a temporary copy of the bundle that is deleted before step 5: one blocklist entry retyped in the opposite case, each secret shape on its own, and, for a sweep that looks for invisible characters, one U+200B. Each control must exit `0`.
 
 ### 5. Adversarial review
 
