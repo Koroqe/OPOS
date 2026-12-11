@@ -13,7 +13,7 @@ tools: ["Read", "Grep", "Glob", "Edit", "Write", "Bash", "Task"]
 
 - Invoked by `review-history`'s triage when an `open` delta targets an upstreamable (CORE) file — the scheduled path.
 - Manually: `/propose-to-core <history-entry-path>` or `/propose-to-core --delta-target <path> --problem "<generic defect description>"`.
-- Sending a held-back draft once a human has decided it should go out: `/propose-to-core --send <proposals/YYYY-MM-DD-slug.md>`. The draft's text is a candidate, not the diff: the run re-drafts against upstream HEAD and runs both gates like any other run; steps 3 and 6 say what differs.
+- Sending a held-back draft once a human has decided it should go out: `/propose-to-core --send <proposals/YYYY-MM-DD-slug.md>`. The draft's text is a candidate, not the diff: the run re-drafts against upstream HEAD and runs both gates like any other run; steps 3 and 6 say what differs. `--send` is interactive only, on a human's instruction: no scheduled run and no sub-step may pass it.
 - `--dry_run` runs everything up to and including the adversarial redaction review, prints the would-be PR (title, body, diff, both gate verdicts), and touches nothing remote.
 
 ## The outbound-write invariant (named, load-bearing)
@@ -29,7 +29,7 @@ Manual invocations write a run record to `./history/` (root-CLAUDE.md schema). *
 - `entry_path` (optional): must resolve to a file inside the repo root — reject `..`, absolute paths outside the root, symlinks escaping the root.
 - `delta_target` (optional; inferable from the entry's `delta_target:` field or its `proposed_delta` text): repo-relative, no leading `/`, no `..`, charset `[A-Za-z0-9._/-]` only.
 - `dry_run` (optional bool; default false).
-- `send` (optional): an existing draft; must resolve to a `YYYY-MM-DD-*.md` file directly inside this skill's `proposals/` folder. The source entry and `delta_target` are read from it.
+- `send` (optional): an existing draft; must resolve to a `YYYY-MM-DD-*.md` file directly inside this skill's `proposals/` folder. `delta_target`, `defect_slug`, `source_entry` and `issue` are read from its header (step 7) and validated like any other input; for a draft with no such header, take the first three from its ledger row and find the issue by title.
 - Slugs are ALWAYS re-derived by sanitizing the **upstream file path** to `[a-z0-9-]` — never taken from delta free text.
 
 ## Steps
@@ -48,7 +48,7 @@ Read `.copier-answers.yml` → `_src_path` (parse to `<owner>/<repo>` exactly as
 
 ### 3. Dedupe (ledger first, then upstream)
 
-- `proposals/LEDGER.md` (v0.11): the **latest** line with the same `delta_target` AND the same `defect_slug` decides (rows are append-only, so earlier rows of a pair are history): outcome `pr-opened` or `draft` → skip with a note. **Exception, `--send`:** the `draft` row of the draft being sent is this run's own input, not a duplicate, and does not suppress it; without the exception the skill could never send a draft it wrote. A row for the same file with a DIFFERENT defect slug never suppresses — that was the v0.9 fix-loss shape; `merged`/`closed-unmerged`/`rejected-local` rows never suppress either (and if the source entry lacks the `upstream_pr:` annotation, add it from the ledger).
+- `proposals/LEDGER.md` (v0.11): among the lines with the same `delta_target` AND the same `defect_slug`, the **last** one whose outcome is not `skipped-duplicate` or `aborted-starter` decides (rows are append-only, so earlier rows of a pair are history, and a skip says nothing about the hold it skipped on): outcome `pr-opened` or `draft` → skip with a note. A line with no `defect_slug` (pre-v0.11) matches any slug when it suppresses, and never lifts a hold. **Exception, `--send`:** the `draft` row of the draft being sent is this run's own input, not a duplicate, and does not suppress it; without the exception the skill could never send a draft it wrote. A row for the same file with a DIFFERENT defect slug never suppresses — that was the v0.9 fix-loss shape; `merged`/`closed-unmerged`/`rejected-local` rows never suppress either (and if the source entry lacks the `upstream_pr:` annotation, add it from the ledger).
 - Upstream (v0.11 — fixed from the v0.9 fix-loss shape): `gh pr list --repo <owner>/<repo> --state open --json title,url --limit 100` plus, when 100 rows return, further pages — match the FULL `[opos-core] <file-slug>/<defect-slug>` prefix **locally** (server-side `in:title` search tokenizes on `/` and `.` — unreliable). Matching OPEN PR → skip, ledger line `skipped-duplicate`. Closed/merged PRs no longer suppress: a once-fixed file must not swallow every future DIFFERENT fix to it — the defect-slug (derived from the `mistake_class` when present, else a 2-4 word kebab summary of the defect, sanitized `[a-z0-9-]`) is what distinguishes fixes; merged sameness is the maintainer's call at triage, not the sender's.
 
 ### 4. Draft + canonical redaction checklist + deterministic pre-gate
@@ -97,7 +97,7 @@ All git work happens in an **ephemeral scratch clone** under the session scratch
 
 ### 7. Fallback path (pre-gate FAIL, reviewer FAIL, uncertainty, no write access, fork failure)
 
-- Write the draft to `proposals/<YYYY-MM-DD>-<slug>.md`: the would-be diff, PR body, and — on redaction failures — the reviewer's findings list verbatim, so a human can fix exactly what failed.
+- Write the draft to `proposals/<YYYY-MM-DD>-<slug>.md`: a header with `delta_target`, `defect_slug`, `source_entry` and `issue` (the number filed below; `--send` reads these), then the would-be diff, PR body, and — on redaction failures — the reviewer's findings list verbatim, so a human can fix exactly what failed.
 - File the consumer-repo issue `[propose-to-core] draft needs human review — <slug>` (repo via `gh repo view --json nameWithOwner`; local open-issue title match for dedupe, same rule as `auto-sync`).
 - Append the ledger row with outcome `draft`; note on the source entry (stays `open`).
 - Commit the draft + ledger together in the consumer repo.
