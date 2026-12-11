@@ -38,7 +38,7 @@ Mirrors the SKILL.md procedure:
 
 - `classification_resolved_or_human_drafted` — the target was mechanically classified, or the run ended on the human-draft path with the reason recorded.
 - `redaction_gates_passed_before_any_outbound_write` — no `git push`, `gh repo fork`, or `gh pr create` occurred before the pre-gate passed AND the literal `REDACTION: PASS` was observed (named invariant in SKILL.md).
-- `ledger_line_written_for_every_terminal_state` — `proposals/LEDGER.md` gained exactly one line for this run (`pr-opened`, `draft`, `skipped-duplicate`, `rejected-local`, or `aborted-starter`).
+- `ledger_line_written_for_every_terminal_state` — `proposals/LEDGER.md` gained exactly one line per defect handled in this run (`pr-opened`, `draft`, `skipped-duplicate`, `rejected-local`, or `aborted-starter`).
 - `source_entry_annotated_best_effort` — committed source entries carry `upstream_pr:`/notes; gitignored (scheduled-run) sources are noted as non-durable, with the ledger as the authoritative record.
 
 ## Rollback
