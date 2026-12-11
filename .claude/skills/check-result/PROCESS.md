@@ -12,7 +12,7 @@ success_criteria:
   - "Every R2 action has a plan-phase PASS before it and a result-phase verdict after it; a result FAIL triggered the rollback"
   - "Verdict, methods and evidence are recorded where the result is reported (issue comment or task report), as pointers — no client data, correspondence or personal data"
 slo: 15 min
-version: 0.2.0
+version: 0.2.1
 ---
 
 # check-result
@@ -43,8 +43,11 @@ structural answer: the maker never certifies its own result.
    spawned. Anything extra the maker wants answered goes in as a separate, labelled open question: the
    checker reports on it, and it does not count toward the verdict.
 2. **Maker — spawn the checker.** `Task(subagent_type: result-checker)` with `claim`, `produced_by`,
-   `risk`, `phase` (`plan` | `result`) and pointers. For R2 ask for at least two independent methods;
-   honour a higher number from the calling process's `checker:` field.
+   `risk`, `phase` (`plan` | `result`) and pointers — to the subject and to every source the claim
+   rests on, including older documents the maker cited. The checker re-establishes a premise taken
+   from a cited source where the fact lives; the source is not evidence, and its other content is
+   not part of the claim. For R2 ask for at least two independent methods; honour a higher number
+   from the calling process's `checker:` field.
 3. **Checker — verify** per its agent definition. `phase: plan` — is the class right (a secret, an
    access change, a schedule or client-data deletion is R3, whatever the plan says), is the rollback
    real, would the planned verification catch a failure? `phase: result` — the live system / primary
@@ -57,10 +60,12 @@ structural answer: the maker never certifies its own result.
      the checker stated.
    - `UNVERIFIABLE` → treat the action one class higher (R2 → R3: a human decides). If the cause is
      missing access, file or increment a `kind: resource-gap` backlog item.
-5. **Record.** The verdict block goes in the issue comment or task report; a history entry goes in this
-   skill's `history/` (`outcome: success` means the check ran, whatever the verdict; the verdict goes in
-   the body). Evidence is recorded as **pointers** — a path, a hash, a query, a URL, a command — never
-   client figures, correspondence, personal data or confidential deal data.
+5. **Maker — record.** The checker is read-only and writes nothing, so the maker (the session that
+   spawned it) writes both records from the returned verdict. The verdict block goes in the issue
+   comment or task report; a history entry goes in this skill's `history/` (`actor:` names the checker
+   and the body says who wrote the entry; `outcome: success` means the check ran, whatever the verdict;
+   the verdict goes in the body). Evidence is recorded as **pointers** — a path, a hash, a query, a URL,
+   a command — never client figures, correspondence, personal data or confidential deal data.
 6. **Hand to the human where it matters.** For client, money and document classes, the PASS is evidence
    for the human who set the task, not a replacement of their check: name that human in the report.
 
