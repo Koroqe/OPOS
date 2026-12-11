@@ -69,20 +69,7 @@ Read `.copier-answers.yml` → `_src_path` (parse to `<owner>/<repo>` exactly as
 - Secret-shaped regex sweep, independent of the blocklist: `gh[pousr]_[A-Za-z0-9]{36}`, `AKIA[0-9A-Z]{16}`, `xox[baprs]-`, `-----BEGIN [A-Z ]*PRIVATE KEY-----`, `postgres(ql)?://[^ ]*:[^ @]*@`, `[?&](api_?key|token|password)=` — any hit → FAIL.
 - Invisible-character sweep, independent of both: any Unicode format, control (other than tab, line feed and carriage return), private-use, surrogate, unassigned or default-ignorable character, any combining mark, the blank braille pattern, and any space other than the ASCII space → FAIL. The reviewer in step 5 judges the text as displayed and cannot see these, and an identifier split by a zero-width character passes the fixed-string blocklist, so this sweep is the only layer that covers them. Run it over every bundle file, the commit message included. It exits `0` and lists the hits when it finds any, `1` when clean, `2` on an error. **Clean means exit `1` AND the line `SWEEP CLEAN <n>` with n = the number of bundle files; anything else is FAIL** (Node's own exit code for a crash is also `1`, so the exit code alone proves nothing):
   ```bash
-  node -e '
-  const fs = require("fs"), files = process.argv.slice(1), hits = [];
-  try {
-    const bad = new RegExp("[\\p{Cf}\\p{Co}\\p{Cn}\\p{Cs}\\p{M}\\p{Zl}\\p{Zp}\\p{DI}\\u2800]|[^\\P{Cc}\\t\\n\\r]|[^\\P{Zs} ]", "u");
-    if (!files.length) throw new Error("no bundle files");
-    for (const p of files) {
-      let i = 0;
-      const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(fs.readFileSync(p));
-      if (!text.trim()) throw new Error(p + " is empty");
-      for (const c of text) { i++; if (bad.test(c)) hits.push(p + ":" + i + ": U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")); }
-    }
-  } catch (e) { console.error("SWEEP ERROR " + e.message); process.exit(2); }
-  console.log(hits.length ? hits.join("\n") : "SWEEP CLEAN " + files.length);
-  process.exit(hits.length ? 0 : 1);' <bundle-files>
+  node .claude/skills/propose-to-core/invisible-sweep.mjs <bundle-files>
   ```
 
 A pre-gate FAIL goes straight to the human-draft path (step 7) — it cannot be argued with.
