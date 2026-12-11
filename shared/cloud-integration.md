@@ -124,7 +124,10 @@ given base, so **a cloud run opens at most one upstream PR**, whatever cap the i
 (`review-history` step 5 allows three).
 
 - Push the proposal commit to the session's `claude/*` branch of the upstream repository (non-force) and
-  open the PR from it via REST, after both redaction gates have passed.
+  open the PR from it via REST, after both redaction gates have passed. On cloud the branch name in the
+  redaction bundle is that `claude/*` name (read it in the upstream checkout with
+  `git rev-parse --abbrev-ref HEAD`), not step 4a's `propose/...` name, because it is the one that becomes
+  public. A gate hit on it takes the fallback path.
 - When several queued deltas target the same file or the same skill, they may ride in that one PR as
   separate commits, one defect per commit, with every `<file-slug>/<defect-slug>` listed in the PR body;
   the title names the first. The whole bundle passes the redaction gates as one. Append one LEDGER row per
