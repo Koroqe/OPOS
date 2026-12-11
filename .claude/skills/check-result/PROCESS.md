@@ -39,7 +39,8 @@ structural answer: the maker never certifies its own result.
 1. **Maker — frame the claim.** Rewrite "done / works / fixed" into what an outsider could observe
    ("GET https://example.com/ returns 200 and contains 'Y'"). Name the dependent action and its class.
    When the check is of what a document states, the claim points to or quotes the document's own sentence
-   and adds nothing to it. A claim about the document itself (complete, nothing material omitted, matches
+   and adds nothing to it. Point, do not quote, when that sentence holds client, personal or deal data:
+   the claim line is copied into the record. A claim about the document itself (complete, nothing material omitted, matches
    its source) stays a counted claim and is framed as one. Anything else the maker wants answered goes in
    as a separate entry of `open_questions`: the checker reports on it, and it does not count toward the
    verdict.
