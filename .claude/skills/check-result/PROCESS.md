@@ -60,7 +60,8 @@ structural answer: the maker never certifies its own result.
      From the second result FAIL on the same subject, the brief asks the checker to mark each failure
      `blocking` (it would change the decision the subject serves) or `non-blocking`. When only
      non-blocking failures remain, the maker may stop looping and report the true state to the
-     decision holder with those failures listed; the subject is not reported as done. A subject that
+     decision holder with those failures listed; the subject is not reported as done. This never replaces
+     the rollback: an R2 action whose result FAILed is rolled back first, per its plan. A subject that
      states one rule in many places keeps failing on the copies: state each rule once and refer to it.
    - `UNVERIFIABLE` → treat the action one class higher (R2 → R3: a human decides). If the cause is
      missing access, file or increment a `kind: resource-gap` backlog item.
