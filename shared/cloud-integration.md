@@ -31,8 +31,9 @@ No such phrase -> this document does not apply; push as the skill says.
    neither may skip it.
    0. Enter the repository. A cloud session that has more than one repository attached starts in the
       parent folder of the checkouts, not inside any of them, so `git rev-parse` fails there and the
-      relative script paths the skills use do not resolve. If `git rev-parse --show-toplevel` fails, `cd`
-      into the checkout whose `origin` (`git remote get-url origin`) is the repository named in the prompt;
+      relative script paths the skills use do not resolve. If `git rev-parse --show-toplevel` fails, or
+      the checkout you are in is not the run's own (its `origin` is not the repository named in the prompt
+      or, when none is named, it has no root `.copier-answers.yml`), `cd` into the checkout whose `origin` (`git remote get-url origin`) is the repository named in the prompt;
       if none is named, the only one with a root `.copier-answers.yml`; otherwise stop and print `partial`
       with the checkouts found (there is no repository to write a record in). A checkout of the framework
       itself holds the same skills, so never pick one by its contents. Changing directory is navigation,
