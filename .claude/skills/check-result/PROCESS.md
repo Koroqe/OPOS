@@ -5,7 +5,7 @@ collaborators: [result-checker, chief-of-staff]
 executor: result-checker
 checker: n/a (this process IS the checker)
 decision_classes: [R0]
-inputs: [claim, produced_by, risk, phase, pointers]
+inputs: [claim, produced_by, risk, phase, pointers, open_questions]
 success_criteria:
   - "The verdict was produced by a result-checker instance separate from the maker"
   - "At least one method differs from how the maker produced the result; R2 uses at least two methods"
@@ -38,13 +38,14 @@ structural answer: the maker never certifies its own result.
 
 1. **Maker — frame the claim.** Rewrite "done / works / fixed" into what an outsider could observe
    ("GET https://example.com/ returns 200 and contains 'Y'"). Name the dependent action and its class.
-   When the subject is a document, the framed claim says only what the subject says: point to or quote
-   the subject's own sentence. A claim wider than the subject is rewritten before the checker is
-   spawned. Anything extra the maker wants answered goes in as a separate, labelled open question: the
-   checker reports on it, and it does not count toward the verdict.
+   When the check is of what a document states, the claim points to or quotes the document's own sentence
+   and adds nothing to it. A claim about the document itself (complete, nothing material omitted, matches
+   its source) stays a counted claim and is framed as one. Anything else the maker wants answered goes in
+   as a separate entry of `open_questions`: the checker reports on it, and it does not count toward the
+   verdict.
 2. **Maker — spawn the checker.** `Task(subagent_type: result-checker)` with `claim`, `produced_by`,
-   `risk`, `phase` (`plan` | `result`) and pointers — to the subject and to every source the claim
-   rests on, including older documents the maker cited. The checker re-establishes a premise taken
+   `risk`, `phase` (`plan` | `result`), `open_questions` (only if there are any) and pointers — to the
+   subject and to every source the claim rests on, including older documents the maker cited. The checker re-establishes a premise taken
    from a cited source where the fact lives; the source is not evidence, and its other content is
    not part of the claim. For R2 ask for at least two independent methods; honour a higher number
    from the calling process's `checker:` field.
