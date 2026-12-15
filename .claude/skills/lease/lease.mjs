@@ -16,7 +16,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { identity, repoRoot, readJson, writeJson, stateDir } from './lib/identity.mjs';
 import { parseKey, conflicts, keyHash, claimTarget, matchesAny, KeyError } from './lib/keys.mjs';
-import { freshness, stagedFiles } from './lib/freshness.mjs';
+import { freshness, stagedFiles, GitUnavailable } from './lib/freshness.mjs';
 import { postRenewVerdict } from './lib/gate.mjs';
 import {
   renderRecord, listClaims, getClaim, postClaim, patchClaim, deleteClaim,
@@ -648,13 +648,14 @@ function cmdCommitGate(args) {
   // A successful gate is also a heartbeat: work demonstrably happened, so the lease is alive.
   // The heartbeat can also YIELD (stale clone) or find a lease revoked, which removes its cache
   // file. Its result is therefore not best-effort for authorization: re-derive the scope from what
-  // is still held and refuse if the staged paths lost their cover. A thrown error stays best-effort,
-  // but renew's context() can end the process via die() (exit 6/8); catch cannot intercept that and
-  // it bypasses soft().
+  // is still held and refuse if the staged paths lost their cover. A thrown error stays best-effort
+  // (except GitUnavailable: a clone git cannot examine opens no gate), but renew's context() can end
+  // the process via die() (exit 6/8); catch cannot intercept that and it bypasses soft().
   let finalScope = scope;
   if (!args['no-renew'] && !ctx.offline) {
     const outcomes = {};
-    try { cmdRenew({ all: true, 'no-fetch': true, quiet: true, onOutcome: (key, code) => { outcomes[key] = code; } }); } catch { /* best effort */ }
+    try { cmdRenew({ all: true, 'no-fetch': true, quiet: true, onOutcome: (key, code) => { outcomes[key] = code; } }); }
+    catch (e) { if (e instanceof GitUnavailable) throw e; /* otherwise best effort */ }
     const after = cachedKeys(ctx.root).map((kk) => readJson(heldFile(ctx.root, parseKey(kk)))).filter(Boolean)
       .filter((c) => Date.parse(c.expires) > ctx.nowMs);
     const v = postRenewVerdict({ staged, before: held, after, outcomes });
@@ -888,7 +889,10 @@ function cmdDoctor(args) {
   const root = repoRoot();
   const cfg = loadConfig(root);
   const id = identity({ root, withClock: true });
-  const f = freshness(root, { scope: [], maxAgeS: cfg.fetch_max_age_s ?? 600, autoFetch: !args['no-fetch'] });
+  let f = null;
+  let gitErr = null;
+  try { f = freshness(root, { scope: [], maxAgeS: cfg.fetch_max_age_s ?? 600, autoFetch: !args['no-fetch'] }); }
+  catch (e) { if (!(e instanceof GitUnavailable)) throw e; gitErr = e.message; }
   const auth = gh(['auth', 'status']);
   const ledgerOk = cfg.ledger?.issue
     ? ghJson(['api', `/repos/${cfg.ledger.repo}/issues/${cfg.ledger.issue}`, '--jq', '{state: .state, title: .title}'])
@@ -902,7 +906,7 @@ function cmdDoctor(args) {
       source: id.clock.source, skew_s: id.clock.skew_s,
       verdict: skew > (cfg.clock_skew_fail_s ?? 600) ? 'FAIL' : skew > (cfg.clock_skew_warn_s ?? 120) ? 'WARN' : 'OK',
     },
-    clone: {
+    clone: gitErr ? { root, verdict: 'FAIL', error: gitErr } : {
       root: f.root, branch: f.branch, head: f.head, behind: f.behind, ahead: f.ahead,
       upstream: f.upstream, fetch_age_s: f.fetch_age_s, dirty_total: f.dirty_total,
     },
@@ -917,7 +921,7 @@ function cmdDoctor(args) {
     node: process.version,
   };
   out(JSON.stringify(report, null, 2));
-  return (!id.loginOk || report.clock.verdict === 'FAIL' || !report.ledger.reachable) ? EXIT.ERROR : EXIT.OK;
+  return (!id.loginOk || report.clock.verdict === 'FAIL' || !report.ledger.reachable || gitErr) ? EXIT.ERROR : EXIT.OK;
 }
 
 const LEDGER_BODY = [
@@ -1114,6 +1118,10 @@ function main() {
   try { return fn(args) ?? EXIT.OK; }
   catch (e) {
     if (e instanceof KeyError) { warn(`bad key: ${e.message}`); return EXIT.ERROR; }
+    if (e instanceof GitUnavailable) {
+      warn(`GIT UNAVAILABLE: ${e.message}\n  The clone cannot be examined, so no gate opens. Make git runnable for this process (PATH, toolchain), then retry.`);
+      return EXIT.ERROR;
+    }
     warn(`lease ${cmd} failed: ${e.stack ?? e.message}`);
     return EXIT.ERROR;
   }
