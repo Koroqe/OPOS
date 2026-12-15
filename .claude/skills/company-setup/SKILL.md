@@ -106,7 +106,12 @@ The skill runs on the **consumer's repo AFTER `copier copy`**, where `.jinja` su
    - Either way, print the **residual-duties card** — the complete list of what stays human: *review `[opos-*]` issues when they appear (conflicts, drafts needing review); skim `verification_state: unverified` run records weekly (the chief-of-staff greeting counts them for you); approve upstream-proposal drafts that failed redaction; grant credentials/tools when asked. Everything else runs itself.*
    On no: print the two commands to run later and note the OS is manual-update-only until then.
 
-9. **Write history entry** to `.claude/skills/company-setup/history/YYYY-MM-DD-<short-run-id>.md`. Convention: `<short-run-id>` = `setup-<COMPANY_NAME_lowercased>` (e.g., `setup-zipread`). Include `time: HH:MM` (v0.3.1 schema). Body captures every answer, every file written/modified, every policy-name conflict refusal (with which check fired), and every dept decision (keep/customize) across all 6 default depts.
+8c. **Opt in to leases.** Leases ship off (`ledger.issue: null` in `.claude/lease.config.json`, so `lease.mjs` exits `9` and every lease gate is skipped). That default is the upgrade guarantee: an existing company that pulls a release keeps working as before until it chooses to opt in. A fresh company has no earlier behaviour to protect, and nothing else ever asks, so ask here: "Sessions on several machines, and scheduled runs, can work in this repo at the same time. Turn on leases so they do not overwrite each other's work? This opens and pins one 'lease registry' issue in your task repo. (yes/no — recommended yes)." On yes:
+   - Resolve this repo with `gh repo view --json nameWithOwner`. The registry goes to `ledger.repo` in `.claude/lease.config.json`, or, when that is `null`, to `repo` in `.claude/task-tracking.config.json`. If that is not this repo (a fresh scaffold ships the framework repository's own value there) or there is no GitHub remote, run nothing: name the file to correct, and say leases stay off until then.
+   - Run `node .claude/skills/lease/lease.mjs init-ledger --create` and print its `ledger registered: <repo>#<N>` line. `.claude/lease.config.json` now carries the issue number and goes into the setup commit.
+   On no, or if the command fails: print the command to run later. Until it runs, every session's SessionStart line says `leases NOT configured`. Existing companies are not asked: on upgrade, exit `9` stays the default.
+
+9. **Write history entry** to `.claude/skills/company-setup/history/YYYY-MM-DD-<short-run-id>.md`. Convention: `<short-run-id>` = `setup-<COMPANY_NAME_lowercased>` (e.g., `setup-zipread`). Include `time: HH:MM` (v0.3.1 schema). Body captures every answer, every file written/modified, every policy-name conflict refusal (with which check fired), every dept decision (keep/customize) across all 6 default depts, and the lease opt-in answer (with the registry issue when one was created).
 
 ## Outputs
 
@@ -114,6 +119,7 @@ The skill runs on the **consumer's repo AFTER `copier copy`**, where `.jinja` su
 - `company/strategy/priorities.md` (top 3-5 strategic priorities).
 - 0-3 files under `company/policies/<slug>.md` (from POLICY.md.tmpl, comment header stripped).
 - Optionally-modified `departments/{rnd,finance,people,legal,commercial,pr}/CLAUDE.md` (Mission sections per the 6-dept loop).
+- Optionally, a pinned lease-registry issue and its number in `.claude/lease.config.json` (step 8c).
 - A run entry in `.claude/skills/company-setup/history/`.
 - A one-line summary in chat with next-step instructions.
 
