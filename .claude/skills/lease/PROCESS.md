@@ -68,6 +68,7 @@ Mirrors the procedure in SKILL.md:
 | Clock skew | Expiry always uses server time. Warn above 120s, refuse above 600s. |
 | `gh` offline or unauthenticated | Exit 6, fail closed. `--offline-ok` is honoured only by `check`, `commit-gate` and `list`, and then only an unexpired cached lease opens a gate. |
 | Lease lost during `commit-gate`'s heartbeat | The gate re-derives its scope after the heartbeat renewal; if the clone fell behind (yield, exit `3`) or the lease was revoked (exit `5`) and the staged paths are no longer covered, the commit is refused with the lost covering lease's own code (5 if revoked, else 3 if yielded, else 4 when it is no longer cached). Under `enforce: warn` this only warns and the gate exits `0`. |
+| Commit under the task lease alone | `issue:<repo>#<N>` carries no scope, so the staged paths outside every held scope are checked against the live records of other holders: a path another live lease covers exits `2` naming the holder; records unreadable or offline exits `6`. A task lease lost in the heartbeat refuses the paths it covered, like any other lease. |
 | GitHub unreachable mid-`renew` | **Not** treated as revocation: the cache is kept and exit 6 returned. Only a true 404 means the claim is gone. |
 | Company has not opted in (no registry) | Exit `9` from every command. Callers skip the gate and behave exactly as before. |
 | Registry grows past `rotate_at_comments` | `reap` rotates it (see SKILL.md "The registry itself"). Crash-safe: re-running `reap` completes a half-done rotation. |
