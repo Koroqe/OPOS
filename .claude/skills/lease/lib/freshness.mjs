@@ -7,11 +7,34 @@
  *
  * So acquire() REFUSES (exit 3) before any work starts, rather than discovering the problem
  * at push time. renew() re-checks and YIELDS if the clone fell behind mid-run.
+ *
+ * If git itself cannot answer, nothing here is known: the gate's git calls throw GitUnavailable
+ * (lease.mjs exits 1) rather than read the empty output of a command that did not run.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { shq, run } from './sh.mjs';
 import { matchesAny } from './keys.mjs';
+
+/** git could not answer (not runnable from this process, or not a repository). Callers fail closed. */
+export class GitUnavailable extends Error {
+  constructor(msg) { super(msg); this.name = 'GitUnavailable'; }
+}
+
+/**
+ * git for the answers a gate rests on. shq() turns every failure into '', and for these calls ''
+ * is itself a verdict: "not behind", "nothing modified", "nothing staged". When git cannot run at
+ * all (not on PATH, or a wrapper that fails when spawned from this process), every probe came
+ * back '' and a clone nobody examined passed as fresh and clean. These throw instead, with git's
+ * own stderr.
+ */
+function gitOut(root, args) {
+  const r = run('git', args, { cwd: root });
+  if (!r.ok) {
+    throw new GitUnavailable(`git ${args.join(' ')} failed (exit ${r.code}) in ${root}:\n  ${String(r.err || r.out).trim() || '(no output)'}`);
+  }
+  return r.out.trim();
+}
 
 /** Age of the last fetch, in seconds. A behind-count computed from a week-old fetch is fiction. */
 export function fetchAgeSeconds(root) {
@@ -43,6 +66,9 @@ function upstreamRef(root) {
  *   a file you did not touch, modified minutes ago, means another session is live in this tree.
  */
 export function freshness(root, { scope = [], dirtyWindowS = 1800, maxAgeS = 600, autoFetch = true } = {}) {
+  // First: can git answer here at all? This also succeeds on a repository with no commits yet,
+  // so only a git that cannot run, or a root that is not a repository, throws.
+  gitOut(root, ['rev-parse', '--git-dir']);
   const branch = shq('git rev-parse --abbrev-ref HEAD', { cwd: root }) || '(detached)';
   const head = shq('git rev-parse HEAD', { cwd: root });
 
@@ -51,10 +77,11 @@ export function freshness(root, { scope = [], dirtyWindowS = 1800, maxAgeS = 600
   if (autoFetch && age > maxAgeS) { fetched = fetchNow(root); age = fetchAgeSeconds(root); }
 
   const up = upstreamRef(root);
-  const counts = up ? shq(`git rev-list --left-right --count ${up}...HEAD`, { cwd: root }) : '';
+  // An unborn HEAD has nothing to count; otherwise a failed count must not read as "0 behind".
+  const counts = up && head ? gitOut(root, ['rev-list', '--left-right', '--count', `${up}...HEAD`]) : '';
   const [behindStr, aheadStr] = counts ? counts.split(/[ \t]+/) : ['0', '0'];
 
-  const porcelain = shq('git status --porcelain --untracked-files=no', { cwd: root });
+  const porcelain = gitOut(root, ['status', '--porcelain', '--untracked-files=no']);
   const changed = porcelain ? porcelain.split(/\r?\n/).filter(Boolean).map((l) => l.slice(3).trim()) : [];
   const outside = changed.filter((f) => !matchesAny(f, scope));
   const now = Date.now();
@@ -79,8 +106,8 @@ export function freshness(root, { scope = [], dirtyWindowS = 1800, maxAgeS = 600
   };
 }
 
-/** Repo-relative staged paths, for commit-gate. */
+/** Repo-relative staged paths, for commit-gate. Throws GitUnavailable rather than report "nothing staged". */
 export function stagedFiles(root) {
-  const out = shq('git diff --cached --name-only', { cwd: root });
+  const out = gitOut(root, ['diff', '--cached', '--name-only']);
   return out ? out.split(/\r?\n/).filter(Boolean) : [];
 }

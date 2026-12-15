@@ -57,7 +57,7 @@ node .claude/skills/lease/lease.mjs doctor                 # identity, clock, cl
 | Code | Meaning | What the caller must do |
 |---|---|---|
 | 0 | held / gate open | proceed |
-| 1 | bad args, unparseable record | stop, surface verbatim |
+| 1 | bad args, unparseable record; git cannot run here (`GIT UNAVAILABLE`, with git's stderr) | stop, surface verbatim |
 | 2 | **CONFLICT** — a live holder | stop; the message names holder, expiry and intent. Offer `steal` only at Confirm tier. |
 | 3 | **STALE CLONE** | `git pull --ff-only`, then retry. **Never work around.** |
 | 4 | **NO LEASE** — gate closed | `acquire` first |
@@ -102,6 +102,7 @@ Under `enforce: warn`, `check` and `commit-gate` return `0` for what would have 
 acquire --key <k> [--scope <globs>] [--intent "..."] [--ttl 45m]
  1. identity      login + host + clone_id + session + runtime; skew vs GitHub  → exit 8 if > 600s
  2. freshness     behind / fetch age / dirty-outside-scope                     → exit 3 on any
+                  (git itself cannot answer                                    → exit 1, never a pass)
  3. READ          live claims for the key   — fast path: held → exit 2, ZERO writes
  4. POST          my claim comment
  5. SETTLE        1500ms (x2 with --paranoid)
