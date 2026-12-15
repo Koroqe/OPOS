@@ -6,7 +6,8 @@
  * than no hook at all. Every step is wrapped; the process always exits 0.
  *
  *   1. mint/refresh this session's id at .claude/.sessions/<id>.json (and the clone id)
- *   2. print ONE line of occupancy, read from the committed projection — zero API calls
+ *   2. print ONE line of occupancy, read from the committed projection — zero API calls;
+ *      when the company has not opted in (no registry issue), that line says so instead
  *   3. re-attach: renew any lease this clone already holds that is close to expiring
  *
  * Step 3 is the cheapest possible recovery after a session restart: the work is still going
@@ -87,10 +88,22 @@ const cached = safe(() => {
     .filter((r) => Date.parse(r.expires) > Date.now());
 }, []) ?? [];
 
+// Leases ship off: until `init-ledger` records a registry issue, lease.mjs exits 9 and every
+// gate is skipped (the upgrade guarantee). Name that state here, in every session. Printed as
+// "no leases of mine · no occupancy snapshot yet", an unconfigured protocol reads exactly like
+// a healthy one with nothing held, and a company can run for releases without noticing that it
+// never opted in.
+const optedIn = Boolean(cfg?.ledger?.issue);
+
 const parts = [`clone ${cloneId}`];
-parts.push(cached.length ? `my leases: ${cached.length} (${cached.map((c) => c.key).join(', ')})` : 'no leases of mine');
-if (summary) parts.push(`others live: ${summary.others.length} · snapshot ${summary.at}`);
-else parts.push('no occupancy snapshot yet (the projection has not been generated)');
+if (!optedIn) {
+  parts.push('leases NOT configured (no registry issue in .claude/lease.config.json): nothing is leased or checked');
+  parts.push('opt in: node .claude/skills/lease/lease.mjs init-ledger --create (opens and pins one registry issue in the task repo)');
+} else {
+  parts.push(cached.length ? `my leases: ${cached.length} (${cached.map((c) => c.key).join(', ')})` : 'no leases of mine');
+  if (summary) parts.push(`others live: ${summary.others.length} · snapshot ${summary.at}`);
+  else parts.push('no occupancy snapshot yet (the projection has not been generated)');
+}
 process.stdout.write('[opos-lease] ' + parts.join(' · ') + '\n');
 
 // ---- 3. re-attach: renew anything about to lapse ----------------------------
