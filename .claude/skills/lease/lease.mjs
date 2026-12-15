@@ -15,9 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { identity, repoRoot, readJson, writeJson, stateDir } from './lib/identity.mjs';
-import { parseKey, conflicts, keyHash, claimTarget, matchesAny, KeyError } from './lib/keys.mjs';
+import { parseKey, conflicts, keyHash, claimTarget, KeyError } from './lib/keys.mjs';
 import { freshness, stagedFiles } from './lib/freshness.mjs';
-import { postRenewVerdict } from './lib/gate.mjs';
+import { postRenewVerdict, preGateVerdict } from './lib/gate.mjs';
 import {
   renderRecord, listClaims, getClaim, postClaim, patchClaim, deleteClaim,
   addLabel, removeLabel, listIssuesByLabel, isLive, isExpired, sameHolder,
@@ -213,7 +213,7 @@ function listTarget(ctx, target) {
       'leases recorded there are INVISIBLE to this check.');
   }
   const claims = [...cur.claims, ...(old.ok ? old.claims : [])].sort((a, b) => a.id - b.id);
-  return { ok: true, claims };
+  return { ok: true, claims, partial: !old.ok };
 }
 
 function buildRecord(ctx, k, { ttlS, scope, intent, fresh, state = 'held', nonce = null }) {
@@ -635,16 +635,42 @@ function cmdCommitGate(args) {
 
   const held = cachedKeys(ctx.root).map((kk) => readJson(heldFile(ctx.root, parseKey(kk)))).filter(Boolean)
     .filter((c) => Date.parse(c.expires) > ctx.nowMs);
+  /*
+   * Task-lease cover. task-register / task-update / task-resume take `issue:<repo>#<N>` with no
+   * --scope, so a scope-only gate refused every ordinary task commit (exit 4 under enforce: on).
+   * Staged paths outside every held scope are authorized by a held task lease only when no OTHER
+   * holder's live lease reserves them; that needs the fleet's live claims (1 + k reads, k = issues
+   * carrying the index label), read only in that case. Unreadable or offline -> refuse (6).
+   */
+  const taskRepo = readJson(path.join(ctx.root, '.claude', 'task-tracking.config.json'))?.repo ?? ctx.cfg.ledger.repo;
+  const pre = preGateVerdict({
+    staged, held, taskRepo,
+    foreign: () => {
+      if (ctx.offline) return null;
+      const all = gatherAllClaims(ctx, { strict: true });
+      return all && all.filter((c) => isLive(c.rec, ctx.nowMs) && !sameHolder(c.rec.holder, ctx.id.holder)).map((c) => c.rec);
+    },
+  });
+  if (!pre.ok) {
+    const n = pre.uncovered.length;
+    if (pre.code === EXIT.NO_LEASE) {
+      return soft(EXIT.NO_LEASE, `NO LEASE with a scope — nothing authorizes these ${staged.length} staged path(s).\n` +
+        '  lease.mjs acquire --key "path:<glob>" --scope "<glob>" --intent "<why>"\n' +
+        '  or, for task work, hold the task lease: lease.mjs acquire --key "issue:<owner>/<repo>#<N>"');
+    }
+    if (pre.code === EXIT.SCOPE) {
+      return soft(EXIT.SCOPE, `SCOPE VIOLATION: ${n} staged path(s) outside your lease scope [${pre.scope.join(', ')}]:\n` +
+        pre.uncovered.map((f) => `    ${f}`).join('\n') + '\n  Unstage them (git restore --staged <path>) — do not widen the commit.');
+    }
+    if (pre.code === EXIT.NO_AUTH) {
+      return soft(EXIT.NO_AUTH, `CANNOT VERIFY: ${n} staged path(s) are outside every scoped lease you hold. Your task lease covers them only if\n` +
+        `  no other live lease does, and the lease records could not be read${ctx.offline ? ' (offline)' : ''}. Retry online, or take a scoped lease.`);
+    }
+    return soft(EXIT.CONFLICT, `CONFLICT: ${pre.blocked.length} staged path(s) are inside another holder's live lease:\n` +
+      pre.blocked.map((b) => `    ${b.path}  <- ${b.rec.key} held by ${describeHolder(b.rec)}`).join('\n') +
+      '\n  Unstage them (git restore --staged <path>), or wait until that lease ends.');
+  }
   const scope = held.flatMap((c) => c.scope ?? []);
-  if (!scope.length) {
-    return soft(EXIT.NO_LEASE, `NO LEASE with a scope — nothing authorizes these ${staged.length} staged path(s).\n` +
-      '  lease.mjs acquire --key "path:<glob>" --scope "<glob>" --intent "<why>"');
-  }
-  const outside = staged.filter((f) => !matchesAny(f, scope));
-  if (outside.length) {
-    return soft(EXIT.SCOPE, `SCOPE VIOLATION: ${outside.length} staged path(s) outside your lease scope [${scope.join(', ')}]:\n` +
-      outside.map((f) => `    ${f}`).join('\n') + '\n  Unstage them (git restore --staged <path>) — do not widen the commit.');
-  }
   // A successful gate is also a heartbeat: work demonstrably happened, so the lease is alive.
   // The heartbeat can also YIELD (stale clone) or find a lease revoked, which removes its cache
   // file. Its result is therefore not best-effort for authorization: re-derive the scope from what
@@ -657,7 +683,8 @@ function cmdCommitGate(args) {
     try { cmdRenew({ all: true, 'no-fetch': true, quiet: true, onOutcome: (key, code) => { outcomes[key] = code; } }); } catch { /* best effort */ }
     const after = cachedKeys(ctx.root).map((kk) => readJson(heldFile(ctx.root, parseKey(kk)))).filter(Boolean)
       .filter((c) => Date.parse(c.expires) > ctx.nowMs);
-    const v = postRenewVerdict({ staged, before: held, after, outcomes });
+    // pre.held: a task lease carries the paths it authorized, so losing it in the heartbeat refuses them.
+    const v = postRenewVerdict({ staged, before: pre.held, after, outcomes });
     if (!v.ok) {
       const why = v.code === EXIT.STALE ? 'yielded: clone fell behind' : v.code === EXIT.REVOKED ? 'revoked' : 'no longer cached';
       return soft(v.code, `LEASE LOST DURING GATE: ${v.lostKeys.join(', ') || 'lease'} no longer held (${why}) — nothing authorizes ${v.uncovered.length} staged path(s).\n` +
@@ -665,9 +692,10 @@ function cmdCommitGate(args) {
           : v.code === EXIT.REVOKED ? '  Re-acquire the lease, or ask whoever holds it now.'
           : '  Re-acquire the lease, then re-run commit-gate.'));
     }
-    finalScope = v.scope;
+    finalScope = v.scope.filter((g) => !pre.viaTask.includes(g));
   }
-  out(`commit-gate OK: ${staged.length} staged path(s) within [${finalScope.join(', ')}]`);
+  const via = pre.viaTask.length ? `; ${pre.viaTask.length} under task lease ${pre.taskKeys.join(', ')} (no other live lease covers them)` : '';
+  out(`commit-gate OK: ${staged.length} staged path(s) within [${finalScope.join(', ')}]${via}`);
   return EXIT.OK;
 }
 
@@ -698,17 +726,22 @@ function cmdList(args) {
  * carrying the index label. k is bounded by how many issues are genuinely in flight (a WIP
  * limit), not by the size of the backlog — which is what makes this scale.
  */
-function gatherAllClaims(ctx) {
+function gatherAllClaims(ctx, { strict = false } = {}) {
   const ledger = { repo: ctx.cfg.ledger.repo, issue: ctx.cfg.ledger.issue, kind: 'ledger' };
   const res = listTarget(ctx, ledger);
-  if (!res.ok) die(EXIT.NO_AUTH, res.err);
+  if (!res.ok) { if (strict) return null; die(EXIT.NO_AUTH, res.err); }
+  if (strict && res.partial) return null;
   const all = [...res.claims];
   if (ctx.cfg.index_label) {
+    // strict (commit-gate's task-lease cover): returns null instead of skipping a failed read. An
+    // unread issue may hold the lease that reserves a staged path; unread must not mean free.
     const labelled = listIssuesByLabel(ledger.repo, ctx.cfg.index_label, { limit: 100 });
+    if (!labelled.ok && strict) return null;
     if (labelled.ok) {
       for (const it of labelled.data ?? []) {
         const own = listClaims({ repo: ledger.repo, issue: it.number });
         if (own.ok) all.push(...own.claims.map((c) => ({ ...c, issueTitle: it.title, issueNumber: it.number })));
+        else if (strict) return null;
       }
     }
   }
