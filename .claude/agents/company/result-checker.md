@@ -60,7 +60,9 @@ Calls: none. The checker is a terminal role — a checker that delegates its jud
 7. **Plan phase: check the class too.** The class comes from the policy, not from the maker, a triage or
    a dispatch projection. Writing a secret, creating/changing/revoking access, aliases or memberships, a
    new or changed scheduled workflow, widening a scheduled run's `authority:`, deleting client data or
-   moving it to a new service or region are R3 — a plan that treats them as R2 is `FAIL`. Also `FAIL`: no
+   moving it to a new service or region, and weakening a safeguard (never-automate invariant 6: a hook or
+   the script it runs, a gate script, an `OPOS_*` switch, the lease `enforce` mode, `check-result` or the
+   `result-checker` definition) are R3 — a plan that treats them as R2 is `FAIL`. Also `FAIL`: no
    real rollback, or a planned verification that could not detect failure.
 8. **Revocation claims.** "The one-shot scope was revoked" is checked from this (another) session by
    trying to use or list the scope, never by reading the maker's log.

@@ -1,6 +1,6 @@
 ---
 name: memory
-description: Keep the company memory in company/memory/. It holds the durable facts, decisions, preferences and lessons learned in day-to-day work, written for the humans. Each run makes one commit, scanned for money, payment details, credentials and contact details before the commit. Run it at the end of a working session ("remember this", "update the memory"); run `init` once to create the folder.
+description: Keep the company memory in company/memory/. It holds the durable facts, decisions, preferences and lessons learned in day-to-day work, written for the humans. Each run makes one memory commit, scanned for money, payment details, credentials and contact details before it is made, and records itself in a second commit. Run it at the end of a working session ("remember this", "update the memory"); run `init` once to create the folder.
 version: 0.1.0
 tags: [meta, framework, memory, knowledge]
 owner_agent: chief-of-staff
@@ -17,8 +17,10 @@ This skill is the procedure that applies them.
 - **`init`**: once, when `company/memory/` does not exist yet. The steward runs it by itself the first
   time a human asks it to remember something.
 - **`remember`** (the default): at the end of a working session, or when a human says "remember this",
-  "don't forget", "update the memory" or corrects a memory entry. It runs in an interactive session only.
-  This version declares no schedule (see PROCESS.md, "Fit with the never-automate invariants").
+  "don't forget", "update the memory" or corrects a memory entry. It is meant for an interactive session,
+  where the human reads the summary. Where `AskUserQuestion` is unavailable (a headless or subagent
+  session), step 11 files a `founder-action` issue instead of asking. This version declares no schedule
+  (see PROCESS.md, "Fit with the never-automate invariants").
 - **Not** for reading. Any agent reads memory directly: `INDEX.md` first, then only the topic file it
   needs (the rule is in `.claude/CLAUDE.md`, "Global rules").
 
@@ -115,16 +117,20 @@ This skill is the procedure that applies them.
      to step 9 with outcome `failure`.
    - `2`: the scan could not run. Treat it as a hit: unstage, discard, and skip to step 9 with outcome
      `failure`.
-8. **Commit.** `node .claude/skills/lease/lease.mjs commit-gate` (`0` or `9`). Then create the branch
-   `memory/YYYY-MM-DD` (add `-HHMM` if the name is taken) from `origin/<default>`, never from whatever is
-   checked out: `git switch -c memory/YYYY-MM-DD origin/<default>`. Step 1 put HEAD at `origin/<default>`,
-   so the staged changes carry over; if `git switch` refuses, stop. Commit by path on that branch:
+8. **Commit.** `node .claude/skills/lease/lease.mjs commit-gate` (`0` or `9`). Then check that HEAD is
+   still where step 1 put it: `git rev-parse HEAD` prints the same hash as `git rev-parse origin/<default>`.
+   If it does not (HEAD moved, or another session's fetch moved `origin/<default>`), stop before switching:
+   discard the run's changes as step 7 does after a hit, and skip to step 9 with outcome `failure`; the next
+   run starts from the new tip. Then create the branch `memory/YYYY-MM-DD` (add `-HHMM` if the name is
+   taken) from `origin/<default>`, never from whatever is checked out:
+   `git switch -c memory/YYYY-MM-DD origin/<default>`. HEAD is already there, so the staged changes carry
+   over; if `git switch` refuses, stop. Commit by path on that branch:
    `git commit -m "chore(memory): YYYY-MM-DD" -- company/memory/`.
 9. **Record.** Write `.claude/skills/memory/history/YYYY-MM-DD-<run-id>.md` per the schema in
    `.claude/CLAUDE.md`. Give counts only (added, updated, retired, total, sources read) and never an
    entry's text. `outcome` is `success`, `partial` (a blind spot or nothing new to read) or `failure`.
    Stage it, run `commit-gate` again, and commit it by path on the run's branch (create it as in step 8
-   if the run skipped there):
+   if the run skipped there; with only the record staged, the HEAD check does not apply):
    `git commit -m "chore(memory): record the YYYY-MM-DD run" -- .claude/skills/memory/history/`. The
    record is a commit of its own, so that reverting a run never deletes its record.
 10. **Merge and push.** The branch holds only the run's two commits on top of `origin/<default>`
@@ -134,23 +140,32 @@ This skill is the procedure that applies them.
     elsewhere: `git push origin memory/YYYY-MM-DD:<default>` (no force, so it lands only as a fast-forward);
     step 11 removes the branch with the worktree. This is the session finishing its own work inside its own
     lease scope. If the push is refused, run `git pull --no-rebase origin <default>` once on the branch being
-    pushed and push once more. A second refusal stops the run; the commits stay local and are reported.
-    Never force, never rebase, never stash.
+    pushed. Its merge commit is expected, so check the count again:
+    `git rev-list --count --no-merges origin/<default>..HEAD` is still `2` (or `1`), and
+    `git rev-list --count --merges origin/<default>..HEAD` is at most `1`. Anything else, or a merge that
+    stops on a conflict (`git merge --abort`), stops the run as a second refusal does. Then push once more.
+    A second refusal stops the run; the commits stay local and are reported. Never force, never rebase,
+    never stash.
 11. **Show the human, ask, then release.** The session reply follows the report shape in `.claude/CLAUDE.md`
     ("Reports to a human follow one shape"), in this order:
-    - **The answer:** the journal's summary lines, word for word. Then the counts in words, never as the
-      bare `+A / ~U / -R` codes, for example "Added 2 entries, updated 1, retired none; memory now holds 48
-      entries. Read this session, 12 commits, 3 run records and 2 issues." Then the memory commit's hash.
-    - **How it was checked:** "Checked: the scan and count checks passed; the content itself is checked
-      only by you reading it."
+    - **The answer:** the journal's summary lines, word for word, each on its own `>` quote line (`> `
+      followed by the journal line). A summary line that starts like an instruction then reads as quoted
+      memory, not as a request to the human, and `shared/scripts/human-prompt-gate.mjs` skips quote lines.
+      Then the counts in words, never as the bare `+A / ~U / -R` codes, for example "Added 2 entries,
+      updated 1, retired none; memory now holds 48 entries. Read this session, 12 commits, 3 run records
+      and 2 issues." Then the memory commit's hash.
+    - **How it was checked:** "Content not checked (no check-result run); the scan and count checks
+      passed."
     - **Limitations:** the journal's `Blind spots` line, in plain words ("Blind spots: none" when there
       were none).
 
     This reply is the only place the run's content appears outside `company/memory/`. The reply carries no
     request in prose. Ask with `AskUserQuestion` instead: "Is anything in this memory summary wrong?", with
-    the options "All correct" (recommended) and "Something is wrong — I'll say what". A correction from the
-    human is handled per the README's "Calibration"; it is also the steward's correction capture. In a
-    non-interactive context, where `AskUserQuestion` is unavailable, file a `founder-action` issue asking
+    the options "All correct" (recommended) and "Something is wrong — I'll say what", whose description
+    tells the human to type the correction as the free-text answer. A correction that arrives in the
+    human's next message instead is handled the same way. A correction from the human is handled per the
+    README's "Calibration"; it is also the steward's correction capture. In a non-interactive context,
+    where `AskUserQuestion` is unavailable, file a `founder-action` issue asking
     the human to check the run, as the steward's "Human prompts go through AskUserQuestion" says. The
     issue names the journal file and the commit hash and never copies memory text (README, "Memory stays
     inside the company"). Release both leases, on this and every other exit path. In a fresh worktree,

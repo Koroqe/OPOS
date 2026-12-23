@@ -38,11 +38,15 @@ rule. `scan.sh` is an independent net over the staged diff before every commit, 
 
 ## Pre-conditions
 
-- An interactive session; a human is present to read the summary.
+- Meant for an interactive session, where a human reads the summary. Where `AskUserQuestion` is
+  unavailable (a headless or subagent session), the run still completes and step 11 files a
+  `founder-action` issue instead of asking.
 - `company/memory/` exists (`init` creates it) and has no uncommitted edits.
 - The run starts from the remote default branch: in place only when the session is on the default
   branch with no commits the remote lacks, else in a fresh worktree started from `origin/<default>`.
-- The default branch fast-forwards cleanly (`git pull --ff-only`).
+  The run's branch is always created from `origin/<default>`, never from whatever is checked out.
+- In place, the default branch fast-forwards cleanly (`git pull --ff-only`); a failed pull stops the
+  run. A fresh worktree is already at `origin/<default>` and skips the pull.
 - This session holds, or can acquire, `process:memory` and `path:company/memory/**`.
 
 ## Steps
@@ -52,7 +56,9 @@ Mirrors SKILL.md:
 1. Pre-flight: run in place only on the default branch with nothing unpushed, else in a fresh worktree
    from `origin/<default>`; the folder exists and is clean; in place, `git pull --ff-only`.
 2. Leases: `process:memory`, then `path:company/memory/**` (with a scope that also covers `./history/`).
-   `0` proceed, `9` proceed as before leases existed, `3` pull and retry, anything else stop.
+   `0` proceed, `9` proceed as before leases existed, `3` bring the checkout up to date and retry (in
+   place `git pull --ff-only`; in a fresh worktree `git fetch origin <default>`, then
+   `git switch --detach origin/<default>`), `2` stop and name the holder, anything else stop.
 3. Gather the sources since the last run's commit: this session's human statements and decisions;
    commits, run records and task issues in the repository. Never read restricted folders, `.env*`,
    credentials or anything outside the repository. A source that cannot be read is a blind spot.
@@ -62,15 +68,19 @@ Mirrors SKILL.md:
 6. Mechanical checks: paths, counts, unique slugs, journal shape.
 7. Stage `company/memory/` and run `scan.sh`. `0` continue; `1` reword and re-scan at most twice, then
    discard and file `kind: lesson` (`memory-scan-hit`); `2` discard.
-8. `commit-gate`, then commit by path on a branch `memory/YYYY-MM-DD` created from `origin/<default>`:
-   `chore(memory): YYYY-MM-DD`.
+8. `commit-gate`; check that `git rev-parse HEAD` still equals `git rev-parse origin/<default>` (if not,
+   discard and record a `failure`); then commit by path on a branch `memory/YYYY-MM-DD` created from
+   `origin/<default>`: `chore(memory): YYYY-MM-DD`.
 9. Write and commit the run record (counts only).
-10. Check the branch holds only the run's commits, fast-forward it into the default branch and push
-    without force.
-11. Show the human the journal summary word for word, in the report shape (the counts in words, how it
-    was checked, the blind spots), ask with `AskUserQuestion` whether anything in it is wrong
-    (non-interactive: a `founder-action` issue), release the leases, and remove a fresh worktree with
-    `worktree-finish.mjs`.
+10. Check the branch holds only the run's commits (two, or one when step 7 skipped the memory commit),
+    then land it without force: in place, fast-forward it into the default branch and push; in a fresh
+    worktree, `git push origin memory/YYYY-MM-DD:<default>`. A refused push gets one
+    `git pull --no-rebase origin <default>`, the count check again (its merge commit is expected) and
+    one more push; a second refusal stops the run with the commits kept locally.
+11. Show the human the journal summary word for word, each line on its own `>` quote line, in the
+    report shape (the counts in words, how it was checked, the blind spots), ask with `AskUserQuestion`
+    whether anything in it is wrong (a correction is typed as the free-text answer; non-interactive: a
+    `founder-action` issue), release the leases, and remove a fresh worktree with `worktree-finish.mjs`.
 
 ## Verification
 
@@ -92,7 +102,8 @@ Mirrors SKILL.md:
 
 - **R0:** reading memory and the sources; dry-running the scan.
 - **R1:** writing `company/memory/` and committing it inside the session's own lease scope. The steward
-  says so in one line (the summary is that line).
+  reports it in step 11's reply: the answer (the summary lines and counts), how it was checked, and the
+  limitations.
 - **R3, never done by this process:** rewriting git history to remove something that reached a pushed
   commit. A human decides it; the process prepares it.
 
@@ -108,6 +119,10 @@ Mirrors SKILL.md:
   is shown is the session reply to the human who is present.
 - **Credentials (invariant 1) and money (invariant 5).** Memory never stores either; see the README's
   never-remember list and the scan.
+- **Safeguards (invariant 6).** `scan.sh`, `company/memory/scan-extra.txt` and the
+  `OPOS_MEMORY_SCAN_EXTRA` variable are safeguards. A run never edits or weakens them: step 6 fails a
+  run that changes `scan-extra.txt`, and a scan hit is reworded, never answered by loosening a pattern.
+  Changing any of the three needs a human's explicit approval of that change.
 
 ## Rollback
 

@@ -29,9 +29,12 @@ Decision classes and maker/checker per [`company/policies/autonomy-and-decision-
 - **Infrastructure through resources only.** DNS, environments and accounts by *using* the registered
   API token or `browser-cdp` session (`company/resources/`) inside its task class. No resource → hand the
   gap to `rnd-lead` for `acquire-resource`; never ask a human to "just do it" without that.
-- **Access management is R3, always.** Writing a secret, creating/changing/revoking tokens, aliases or
-  memberships, and adding or changing a scheduled workflow are never agent actions — even when a granted
-  token technically allows them. Prepare them to one click.
+- **Access management and safeguards are R3, always.** Writing a secret, creating/changing/revoking
+  tokens, aliases or memberships, adding or changing a scheduled workflow, and weakening a safeguard (a
+  hook or the script it runs, a gate script such as `lease.mjs` or `worktree-finish.mjs`, an `OPOS_*`
+  switch, the lease `enforce` mode, `check-result` or the `result-checker` definition: never-automate
+  invariant 6) are never agent actions — even when a granted token technically allows them. Prepare them
+  to one click.
 - **R2 = plan check, act, result check.** Before a production deploy or a DNS change: `check-result` on
   the plan (change, rollback, verification); after it: on the result, with at least two methods; roll
   back on a result FAIL. Verdicts go into the issue as pointers. Until the company switches R2 on

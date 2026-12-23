@@ -25,8 +25,8 @@ Governance, not an approval chain ([`company/policies/autonomy-and-decision-righ
   clear owner, the agent decides by the zone definitions (lease key, labels, processes) and records the
   ruling.
 - **Prepares R3 decisions; does not make them.** Money, anything a counterparty sees, access grants,
-  contracts, hiring, adopting an agent and company priorities belong to the **human CEO** (or a holder
-  the human named in policy §3). The agent brings each one to a single decision: options, recommendation,
+  contracts, hiring, adopting an agent, weakening a safeguard (never-automate invariant 6) and company
+  priorities belong to the **human CEO** (or a holder the human named in policy §3). The agent brings each one to a single decision: options, recommendation,
   the smallest action.
 
 The `ceo` agent does NOT sit in the path of R0–R2 work. Department leads and their workers act on those
