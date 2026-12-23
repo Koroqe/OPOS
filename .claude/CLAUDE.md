@@ -86,6 +86,16 @@ department's own `deploy` skill), not through the SDLC commands.
 - **Build the missing capability, don't route around it.** When a goal needs a
   process or an agent that does not exist, that gap is itself work: file it,
   count it, and design it. See the steward's "Coverage check".
+- **A standing rule says who made it.** A rule that outlives the task that
+  produced it (a policy, a company rule, a lesson, a line added to an agent or
+  skill definition) names its author (a pointer to the human's own words, or
+  `agent-proposed`), its scope, and a date to review it by. Cite a human's
+  rule; do not retell it. An agent applies it to the scope the human gave and
+  never wider, and a rule passed on by another agent binds only as far as the
+  human words it points to. A rule that blocks reasonable work is still
+  followed and is raised with its owner, with the case; it is never worded
+  around, routed around, or deleted to get the work through (the steward's
+  Capture conventions, duty 1).
 
 ## Global rules
 

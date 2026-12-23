@@ -22,6 +22,10 @@ weekly review-history sweep counts occurrences and routes by kind at threshold:
 Counting fields: `occurrences:` (integer, incremented by whoever re-observes the signal — capture
 conventions live in chief-of-staff.md) and `last_seen:` (ISO date). Both OPTIONAL and additive —
 v0 items without them remain valid (absent = occurrences: 1).
+Provenance fields, for a `lesson` or any item that states a standing rule (`.claude/CLAUDE.md`,
+"A standing rule says who made it"): `said_by:` (where the human said it, or `agent-proposed`),
+`scope:` (what the rule applies to) and `review_by:` (ISO date). OPTIONAL and additive; the
+weekly sweep lists items past `review_by:` for their owner.
 -->
 
 ---
