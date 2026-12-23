@@ -14,7 +14,7 @@ At task completion: after the final slice is committed and the work is merge-rea
 
 ## Inputs
 
-- `summary` — 2-4 sentence agent-written summary of what shipped and why (required).
+- `summary` — 2-4 sentence agent-written summary of what shipped and why (required), written in the shape of `.claude/CLAUDE.md` ("Reports to a human follow one shape").
 - `since_sha` — git SHA where the task started. If omitted, resolve via the fallback chain below.
 - `issue` — optional override; default: read from `<repo-root>/.claude/.current-task`. **As of v0.7.0** `.current-task` is a newline-delimited array of active issues; this skill auto-picks when exactly 1 is active and REQUIRES `--issue` when 2+ are active (see step 3).
 - `deliverables` — optional markdown checklist of final deliverables state.
