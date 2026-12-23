@@ -40,6 +40,8 @@ rule. `scan.sh` is an independent net over the staged diff before every commit, 
 
 - An interactive session; a human is present to read the summary.
 - `company/memory/` exists (`init` creates it) and has no uncommitted edits.
+- The run starts from the remote default branch: in place only when the session is on the default
+  branch with no commits the remote lacks, else in a fresh worktree started from `origin/<default>`.
 - The default branch fast-forwards cleanly (`git pull --ff-only`).
 - This session holds, or can acquire, `process:memory` and `path:company/memory/**`.
 
@@ -47,7 +49,8 @@ rule. `scan.sh` is an independent net over the staged diff before every commit, 
 
 Mirrors SKILL.md:
 
-1. Pre-flight: the folder exists and is clean, then `git pull --ff-only`.
+1. Pre-flight: run in place only on the default branch with nothing unpushed, else in a fresh worktree
+   from `origin/<default>`; the folder exists and is clean; in place, `git pull --ff-only`.
 2. Leases: `process:memory`, then `path:company/memory/**` (with a scope that also covers `./history/`).
    `0` proceed, `9` proceed as before leases existed, `3` pull and retry, anything else stop.
 3. Gather the sources since the last run's commit: this session's human statements and decisions;
@@ -59,10 +62,15 @@ Mirrors SKILL.md:
 6. Mechanical checks: paths, counts, unique slugs, journal shape.
 7. Stage `company/memory/` and run `scan.sh`. `0` continue; `1` reword and re-scan at most twice, then
    discard and file `kind: lesson` (`memory-scan-hit`); `2` discard.
-8. `commit-gate`, then commit by path: `chore(memory): YYYY-MM-DD`.
+8. `commit-gate`, then commit by path on a branch `memory/YYYY-MM-DD` created from `origin/<default>`:
+   `chore(memory): YYYY-MM-DD`.
 9. Write and commit the run record (counts only).
-10. Fast-forward into the default branch and push without force.
-11. Show the human the journal summary word for word, then release the leases.
+10. Check the branch holds only the run's commits, fast-forward it into the default branch and push
+    without force.
+11. Show the human the journal summary word for word, in the report shape (the counts in words, how it
+    was checked, the blind spots), ask with `AskUserQuestion` whether anything in it is wrong
+    (non-interactive: a `founder-action` issue), release the leases, and remove a fresh worktree with
+    `worktree-finish.mjs`.
 
 ## Verification
 
@@ -77,7 +85,7 @@ Mirrors SKILL.md:
 - The run's memory changes are one pushed commit `chore(memory): YYYY-MM-DD` touching only
   `company/memory/`, or nothing was committed and the record says why.
 - The run record exists under `./history/`, with counts only.
-- The human was shown the summary.
+- The human was shown the summary and asked, with `AskUserQuestion`, whether anything in it is wrong.
 - Both leases were released.
 
 ## Decision classes

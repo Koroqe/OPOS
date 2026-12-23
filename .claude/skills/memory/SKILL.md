@@ -30,7 +30,9 @@ This skill is the procedure that applies them.
 
 ## Steps: `init`
 
-1. If `company/memory/` already exists, stop. Init never overwrites anything; it is not a repair tool.
+1. Start as in `remember` step 1: in place only on `<default>` with nothing unpushed, else in a fresh
+   worktree started from `origin/<default>`. If `company/memory/` already exists there, stop. Init never
+   overwrites anything; it is not a repair tool.
 2. Render `shared/templates/MEMORY-README.md.tmpl` to `company/memory/README.md` and
    `shared/templates/MEMORY-INDEX.md.tmpl` to `company/memory/INDEX.md`. Drop each template's leading
    comment and replace `<<DATE>>` with today's UTC date.
@@ -38,22 +40,37 @@ This skill is the procedure that applies them.
    from its index line, and nothing else. Create `company/memory/journal/.gitkeep`.
 4. Take the leases of `remember` step 2 before writing anything. Then `git add -- company/memory/` and
    `bash .claude/skills/memory/scan.sh company/memory/` (`0`, or stop). Commit by path, on a branch
-   `memory/init`: `git commit -m "docs(memory): create the company memory" -- company/memory/`. Merge
-   and push as in `remember` step 10, then release the leases. This is a rules commit, never a run, so
-   reverting runs never removes the folder's rules.
+   `memory/init` created from `origin/<default>` (`git switch -c memory/init origin/<default>`):
+   `git commit -m "docs(memory): create the company memory" -- company/memory/`. Merge and push as in
+   `remember` step 10 (the branch holds this one commit), then release the leases and remove a fresh
+   worktree as in `remember` step 11. This is a rules commit, never a run, so reverting runs never
+   removes the folder's rules.
 
 ## Steps: `remember`
 
-1. **Pre-flight.** `company/memory/README.md` and `INDEX.md` exist (else run `init` first).
-   `git status --porcelain --untracked-files=all -- company/memory/` is empty: a human's edit in progress
-   is never mixed into a run, so stop and say so. Note the full `git status --porcelain --untracked-files=all`
-   for step 6. Then `git pull --ff-only`. If that fails, stop and report it; never stash.
+1. **Pre-flight.** Fix what the run starts from first, because step 10 puts the run's branch onto the
+   default branch: a run started on a task branch, or with commits not yet on the remote, would carry
+   that unreviewed work there with it.
+   - Resolve the default branch `<default>`: `git symbolic-ref --quiet --short refs/remotes/origin/HEAD`
+     without the `origin/` prefix, falling back to `git remote show origin`. Then `git fetch origin <default>`.
+   - **In place** only when `git branch --show-current` prints `<default>` and
+     `git rev-list origin/<default>..HEAD` prints nothing. If not, stop here and never switch, stash or
+     branch off the current checkout: run the memory pass in a **fresh worktree** started from
+     `origin/<default>` (`git worktree add --detach <new folder next to this checkout> origin/<default>`),
+     do every later step inside it, and remove it at the end of step 11.
+   - In the checkout the run uses: `company/memory/README.md` and `INDEX.md` exist (else run `init`
+     first), and `git status --porcelain --untracked-files=all -- company/memory/` is empty: a human's edit
+     in progress is never mixed into a run, so stop and say so. Note the full
+     `git status --porcelain --untracked-files=all` for step 6.
+   - In place, then `git pull --ff-only`. If that fails, stop and report it; never stash. A fresh worktree
+     is already at `origin/<default>` and skips the pull.
 2. **Leases.**
    `node .claude/skills/lease/lease.mjs acquire --key process:memory --intent "memory run" --ttl 30m`,
    then `node .claude/skills/lease/lease.mjs acquire --key "path:company/memory/**" --scope "company/memory/**,.claude/skills/memory/history/**" --intent "memory run" --ttl 30m`
    (the scope also covers the run record, so `commit-gate` accepts both commits).
    Check each exit code on its own: `0` proceed; `9` print `lease: not configured, gate skipped` and
-   proceed; `3` `git pull --ff-only` and retry; `2` stop and name the holder, because another session is
+   proceed; `3` bring the checkout up to date and retry (in place `git pull --ff-only`; in a fresh
+   worktree `git fetch origin <default>`, then `git switch --detach origin/<default>`); `2` stop and name the holder, because another session is
    writing memory; anything else, stop. Every later exit path releases what was taken.
 3. **Gather the sources.** The cursor is the commit time of the last run:
    `git log -1 --format=%cI -E --grep='^chore\(memory\): [0-9]' -- company/memory/`. With no run yet,
@@ -74,9 +91,9 @@ This skill is the procedure that applies them.
      and makes the run `partial`.
 4. **Decide the changes.** Read `INDEX.md`, then only the topic files the candidate facts touch. Apply the
    README in this order: "What never to remember" first, then "Written for the humans", then "Add,
-   update, retire". A rule carries `Said by:` and `Scope:`. A rule inferred by an agent is
-   `Said by: agent-proposed` until a human confirms it. Nothing new is fine: then the run changes only
-   the journal.
+   update, retire". A rule carries `Said by:`, `Scope:` and `Review by:` (the README's "Entry format").
+   A rule inferred by an agent is `Said by: agent-proposed` until a human confirms it. Nothing new is
+   fine: then the run changes only the journal.
 5. **Write.** Edit the topic files. Update each changed topic's line in `INDEX.md` and the total. Write the
    journal entry `company/memory/journal/YYYY-MM-DD.md` in the README's format, summary first. A second run
    on the same date appends a section; it never overwrites.
@@ -98,8 +115,10 @@ This skill is the procedure that applies them.
      to step 9 with outcome `failure`.
    - `2`: the scan could not run. Treat it as a hit: unstage, discard, and skip to step 9 with outcome
      `failure`.
-8. **Commit.** `node .claude/skills/lease/lease.mjs commit-gate` (`0` or `9`). Then commit by path on a
-   branch `memory/YYYY-MM-DD` (add `-HHMM` if the name is taken):
+8. **Commit.** `node .claude/skills/lease/lease.mjs commit-gate` (`0` or `9`). Then create the branch
+   `memory/YYYY-MM-DD` (add `-HHMM` if the name is taken) from `origin/<default>`, never from whatever is
+   checked out: `git switch -c memory/YYYY-MM-DD origin/<default>`. Step 1 put HEAD at `origin/<default>`,
+   so the staged changes carry over; if `git switch` refuses, stop. Commit by path on that branch:
    `git commit -m "chore(memory): YYYY-MM-DD" -- company/memory/`.
 9. **Record.** Write `.claude/skills/memory/history/YYYY-MM-DD-<run-id>.md` per the schema in
    `.claude/CLAUDE.md`. Give counts only (added, updated, retired, total, sources read) and never an
@@ -108,21 +127,43 @@ This skill is the procedure that applies them.
    if the run skipped there):
    `git commit -m "chore(memory): record the YYYY-MM-DD run" -- .claude/skills/memory/history/`. The
    record is a commit of its own, so that reverting a run never deletes its record.
-10. **Merge and push.** Fast-forward the branch into the default branch, push without force, and delete the
-    merged branch. This is the session finishing its own work inside its own lease scope. If the push is
-    refused, run `git pull --no-rebase` once and push once more. A second refusal stops the run; the
-    commits stay local and are reported. Never force, never rebase, never stash.
-11. **Show the human, then release.** In the session reply, give the journal's summary lines word for
-    word. Then give its counts line, the memory commit's hash and one line: "Tell me if anything is wrong and I
-    will correct it." This reply is the only place the run's content appears outside `company/memory/`.
-    A correction from the human is handled per the README's "Calibration"; it is also the steward's
-    correction capture. Release both leases, on this and every other exit path.
+10. **Merge and push.** The branch holds only the run's two commits on top of `origin/<default>`
+    (`git rev-list --count origin/<default>..HEAD` is `2`, or `1` when step 7 skipped the memory commit;
+    anything else, stop). In place: `git switch <default>`, `git merge --ff-only memory/YYYY-MM-DD`, push
+    without force, and delete the merged branch. In a fresh worktree, where `<default>` may be checked out
+    elsewhere: `git push origin memory/YYYY-MM-DD:<default>` (no force, so it lands only as a fast-forward);
+    step 11 removes the branch with the worktree. This is the session finishing its own work inside its own
+    lease scope. If the push is refused, run `git pull --no-rebase origin <default>` once on the branch being
+    pushed and push once more. A second refusal stops the run; the commits stay local and are reported.
+    Never force, never rebase, never stash.
+11. **Show the human, ask, then release.** The session reply follows the report shape in `.claude/CLAUDE.md`
+    ("Reports to a human follow one shape"), in this order:
+    - **The answer:** the journal's summary lines, word for word. Then the counts in words, never as the
+      bare `+A / ~U / -R` codes, for example "Added 2 entries, updated 1, retired none; memory now holds 48
+      entries. Read this session, 12 commits, 3 run records and 2 issues." Then the memory commit's hash.
+    - **How it was checked:** "Checked: the scan and count checks passed; the content itself is checked
+      only by you reading it."
+    - **Limitations:** the journal's `Blind spots` line, in plain words ("Blind spots: none" when there
+      were none).
+
+    This reply is the only place the run's content appears outside `company/memory/`. The reply carries no
+    request in prose. Ask with `AskUserQuestion` instead: "Is anything in this memory summary wrong?", with
+    the options "All correct" (recommended) and "Something is wrong — I'll say what". A correction from the
+    human is handled per the README's "Calibration"; it is also the steward's correction capture. In a
+    non-interactive context, where `AskUserQuestion` is unavailable, file a `founder-action` issue asking
+    the human to check the run, as the steward's "Human prompts go through AskUserQuestion" says. The
+    issue names the journal file and the commit hash and never copies memory text (README, "Memory stays
+    inside the company"). Release both leases, on this and every other exit path. In a fresh worktree,
+    after the leases are released, remove it from the checkout the session started in:
+    `node shared/scripts/worktree-finish.mjs --path <worktree>` (dry run), then the same with `--apply`. It
+    removes the worktree and its merged `memory/` branch; a non-zero exit is reported, never forced.
 
 ## Outputs
 
 - `company/memory/` updated in one commit `chore(memory): YYYY-MM-DD`, with a journal entry.
 - A history entry with counts only, in its own commit.
-- The run summary in the session reply.
+- The run summary in the session reply, in the report shape, and an `AskUserQuestion` prompt asking
+  whether anything in it is wrong (non-interactive: a `founder-action` issue).
 
 ## Failure modes
 

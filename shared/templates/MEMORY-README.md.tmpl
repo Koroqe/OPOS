@@ -107,6 +107,9 @@ A rule (an entry in `decisions-and-preferences.md` or `lessons.md`) also carries
   `agent-proposed` when an agent inferred it. An agent-proposed rule is a proposal until a human confirms
   it; the confirmation then becomes its pointer.
 - **Scope:** the process, zone or project the rule applies to. `company` only when a human said so.
+- **Review by:** YYYY-MM-DD, the date by which a human looks at the rule again to keep, narrow or retire
+  it (`.claude/CLAUDE.md`, "A standing rule says who made it"). Until then, and after it until a human
+  decides, the rule applies as written.
 
 ## Add, update, retire
 
@@ -148,6 +151,8 @@ Counts: +A / ~U / -R, T entries in memory; read: this session | none, N commits,
 - Blind spots: none | <one line each>
 ```
 
+In the counts line, `+A`, `~U` and `-R` are the numbers of entries the run added, updated and retired,
+and `T` is the number of entries in memory after it. The reply to the human spells them out in words.
 The summary lines are the ones shown to the human, word for word: the journal is written first and the
 message is copied from it, so the scan of the commit also covers what the human is shown. Slug lists name
 entries only; the journal never repeats an entry's text. Source counts are counts only. A second run on
@@ -180,7 +185,8 @@ wrong", "don't keep that", "remember it as ..."):
 2. File a backlog item with `kind: lesson` (`mistake_class: memory-wrong-fact`, or `memory-leak` if an
    amount, a secret or contact details got through).
 3. Add a rule to this README, under the section it belongs to, so that the next run does not repeat the
-   mistake.
+   mistake. Like every rule, it carries all three fields: `Said by:` (a pointer to the correction),
+   `Scope:` (no wider than the case the human corrected) and `Review by:` (a date).
 
 Rules added from corrections:
 
