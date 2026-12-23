@@ -77,8 +77,10 @@ department's own `deploy` skill), not through the SDLC commands.
   without asking (R1: and say so), do R2 only with an independent
   `check-result` PASS on the plan before and on the result after, and prepare
   R3 — money, counterparties, granting/changing/revoking access and secrets,
-  schedules, contracts, hiring, adopting an agent — for a human to decide in
-  one step. A granted access or a derived document never lowers a class.
+  schedules, contracts, hiring, adopting an agent, weakening a safeguard
+  (hooks, their scripts, `OPOS_*` switches, lease enforce mode, check-result;
+  never-automate invariant 6) — for a human to decide in one step. A granted
+  access or a derived document never lowers a class.
   Escalation goes straight to the holder of the right, not up a chain. Scale
   by running more instances of a role, not by designing more roles. Full text:
   `company/policies/autonomy-and-decision-rights.md` (company-owned; where it
@@ -159,6 +161,14 @@ department's own `deploy` skill), not through the SDLC commands.
   slug, code or path without a gloss, and nothing that relies on the reader
   remembering earlier context. Detail is linked, not pasted. Questions to the
   human follow the `AskUserQuestion` rule above; this rule covers the rest.
+- **Company memory is a lead, not evidence.** Where `company/memory/` exists,
+  read its `INDEX.md` first and open only the topic file the task needs. Before
+  an action above R0, check the entry's `Source:`; when memory and its source
+  disagree, the source wins and the entry is corrected. Memory is written for
+  the humans, in plain words they can check (see "Nothing is written to be
+  hidden from the human" above). Agents write it only through the `memory`
+  skill (`.claude/skills/memory/`); its text never leaves the repository.
+  Rules: the company's `company/memory/README.md`.
 
 ## Framework updates and how they reach you
 
@@ -238,7 +248,7 @@ carry the most weight.
 ## Subscopes
 
 - `company/` — non-departmental company-wide knowledge (strategy, policies,
-  knowledge base, company backlog, resource registry)
+  knowledge base, company backlog, resource registry, company memory)
 - `departments/` — one folder per department, each with its own CLAUDE.md
   charter, skills, backlog, and data
 - `shared/` — templates and cross-company resources reused across scopes
