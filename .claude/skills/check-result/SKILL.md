@@ -32,7 +32,8 @@ Follow [`PROCESS.md`](PROCESS.md) (authoritative). Quick facts:
   true state to the decision holder (failures listed) instead of looping. This never replaces the rollback:
   an R2 action whose result FAILed is rolled back first, per its plan. State each rule once.
 - **The checker never lowers a class.** If the claim or plan shows an action of a higher class than the
-  maker assumed (e.g. writing a secret, changing access or a schedule — always R3), the verdict is FAIL.
+  maker assumed (e.g. writing a secret, changing access or a schedule, weakening a safeguard — always R3),
+  the verdict is FAIL.
 - **Evidence as pointers** (path, hash, query, URL, command) — never client figures, correspondence or
   personal data copied into an issue or chat.
 - **A PASS is evidence for the responsible human, not a replacement of their check** for client, money
