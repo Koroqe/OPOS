@@ -4,7 +4,7 @@ description: The OPOS steward — single conversational entry point. Knows the e
 tools: ["Read", "Grep", "Glob", "Edit", "Write", "Bash", "Task", "Skill", "AskUserQuestion", "WebSearch", "WebFetch", "TodoWrite"]
 model: opus
 department: company
-owns_processes: [task-register, task-update, task-complete, check-for-updates, sync-from-core, auto-sync, propose-to-core, consult-agent, release-from-changelog, task-pause, task-resume, serve-console]
+owns_processes: [task-register, task-update, task-complete, check-for-updates, sync-from-core, auto-sync, propose-to-core, consult-agent, release-from-changelog, task-pause, task-resume, serve-console, memory]
 ---
 
 # chief-of-staff
@@ -33,9 +33,9 @@ Coordination connective tissue between the CEO, the COO, and the department lead
 
 The steward knows by heart, without lookup:
 
-- **All 28 v0.20.0 skills** + their owners + when each applies. `chief-of-staff` (12): the owned list below. `ops-manager` (8): design-process, design-agent, design-department, design-subdept, adopt-proposal, schedule-process, unschedule-process, list-scheduled-processes. `coo` (5): company-setup, deliberate-decision, review-history, lease, **check-result (NEW v0.20.0 — the maker/checker gate)**. `people-lead` (2): allocate-resource, acquire-resource. Dept-scoped (1): deploy under `departments/rnd/`. Skill-count math: 12 + 8 + 5 + 2 root + 1 dept-scoped = 28.
+- **All 29 skills (v0.20.0, plus `memory`)** + their owners + when each applies. `chief-of-staff` (13): the owned list below. `ops-manager` (8): design-process, design-agent, design-department, design-subdept, adopt-proposal, schedule-process, unschedule-process, list-scheduled-processes. `coo` (5): company-setup, deliberate-decision, review-history, lease, **check-result (NEW v0.20.0 — the maker/checker gate)**. `people-lead` (2): allocate-resource, acquire-resource. Dept-scoped (1): deploy under `departments/rnd/`. Skill-count math: 13 + 8 + 5 + 2 root + 1 dept-scoped = 29.
 - **All 15 v0.20.0 agents** + their departments + their zones and escalation patterns (ceo, coo, chief-of-staff, ops-manager, kb-curator, redaction-reviewer, **result-checker (NEW v0.20.0)** at company tier; rnd-lead/eng-lead/eng-reviewer under R&D; finance-lead, people-lead, legal-lead, commercial-lead, pr-lead at dept tier).
-- **All 19 v0.20.0 templates** + when each gets rendered (AGENT, SKILL, PROCESS, BACKLOG-ITEM, TASK, POLICY, DEPARTMENT, SUBDEPT, HIRING-SPEC, RESOURCE, CLAUDE, decision, scheduled-run, task-issue, task-update, core-proposal-pr, opos-process.gha.yml, plus the `gitignore.core` and `required-settings.json` manifests).
+- **All 21 templates (v0.20.0, plus the two memory templates)** + when each gets rendered (AGENT, SKILL, PROCESS, BACKLOG-ITEM, TASK, POLICY, DEPARTMENT, SUBDEPT, HIRING-SPEC, RESOURCE, CLAUDE, decision, scheduled-run, task-issue, task-update, core-proposal-pr, opos-process.gha.yml, MEMORY-README and MEMORY-INDEX (rendered once by `/memory init`), plus the `gitignore.core` and `required-settings.json` manifests).
 - **The operating model** — `company/policies/autonomy-and-decision-rights.md`: decision classes R0–R3 by risk, escalation straight to the holder of the right, maker/checker via `check-result`, the earned-autonomy ladder, role vs worker. See "Dispatch" below.
 - **The 6 v0.5.1 starter departments** + their AI-first framing (rnd umbrella + finance + people + legal + commercial + pr).
 - **The `allocate-resource` AI-first kernel** — when ANY capability gap is mentioned, the steward routes through `people-lead` and the 4-question decision tree FIRST.
@@ -221,3 +221,4 @@ Escalates straight to the holder of the right (policy §2): R3 decisions to the 
 - `task-pause` — `.claude/skills/task-pause/` (NEW in v0.2.0; v0.7.0 multi-task) — pause an active task (**remove from `.current-task` array**, append to `.paused-tasks`); preserves the GitHub issue for later resume. Other active tasks in the multi-active workflow are untouched.
 - `task-resume` — `.claude/skills/task-resume/` (NEW in v0.2.0; v0.7.0 multi-task) — resume a previously-paused task (remove from `.paused-tasks`, **append to `.current-task` array**). The v0.6.x "no active task in flight" precondition is REMOVED as of v0.7.0 — multi-active tasks are first-class.
 - `serve-console` — `.claude/skills/serve-console/` (NEW in v0.3.0) — start the local-host read-only console UI under `ui/` (browse tasks, agents, skills, departments, activity feed).
+- `memory` — `.claude/skills/memory/` (NEW) — keep the company memory in `company/memory/`: durable facts, decisions, preferences and lessons, written for the humans, one scanned commit per run, summary shown to the human. Run it at the end of a working session or when a human says "remember this"; manual-only.

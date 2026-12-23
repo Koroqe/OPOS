@@ -1,0 +1,193 @@
+<!--
+TEMPLATE: rendered once by `/memory init` into company/memory/README.md. The rendered file starts at
+the `# Company memory` heading; this comment is not copied. After that the file is the company's own:
+copier never touches company/memory/ (it is in copier.yml `_exclude`), so edit it freely. A later
+change to this template reaches an existing company only if someone copies it in by hand.
+
+Substitution tokens:
+  <<DATE>> — the day the folder was created (YYYY-MM-DD)
+-->
+
+# Company memory
+
+What the company OS has learned from day-to-day work and carries into the next session: durable facts,
+decisions, preferences and lessons. Agents read it so that they do not ask a human the same thing twice.
+Agents write it only through the `memory` skill (`.claude/skills/memory/`); humans may edit it by hand.
+Created <<DATE>>.
+
+Memory complements the repository; it never replaces it. A policy, a decision record, a task issue, a
+resource entry or the knowledge base is always the authority. Every entry points to its source, and when
+the two disagree, the source wins and the entry is corrected or retired.
+
+## Written for the humans
+
+Memory is written for the humans who direct the work, so that they can read it, check it and correct it.
+
+- Use plain sentences that a new colleague would understand. No private shorthand, no codes, no terms that
+  the repository does not explain.
+- Never word an entry so that a human would misread it or miss what it means. If an entry could not be
+  shown to the human who owns the work, it does not belong here, and neither does the reason for hiding it.
+- A hold is not memory. When a human asks that something wait before it is raised, the hold lives on the
+  task issue, with who asked, why and until when. Memory may point to that issue; it never carries the hold.
+
+## How to read it (progressive disclosure)
+
+1. Read [`INDEX.md`](INDEX.md) first. It has one line per topic file.
+2. Open a topic file only when the task in hand needs it, and only that file. Do not load the whole folder
+   "for context".
+3. Memory is a lead, not evidence. Before an action above R0, check the entry's `Source:`.
+
+## What to remember
+
+- **Durable company facts**: how the company works, what it offers, which tools and accounts it uses (by
+  name, as `company/resources/` lists them).
+- **Projects and customers, at the level the repository already holds**: a name, stage and owner, exactly
+  as the repository states them. Nothing more detailed than the repository holds.
+- **People and roles**: who does what, who decides what, who to ask about what.
+- **Decisions and preferences about how work is done**: how a human wants to be asked, what to do without
+  asking, the formats and tools they prefer.
+- **How the machinery works, and its gotchas**: scripts, schedules, quirks that cost time once.
+- **Lessons**: a mistake and the rule that prevents it.
+
+## What never to remember
+
+- **Amounts of money**, in any currency or written out in words: prices, fees, rates, budgets, invoices,
+  payments, salaries, margins, discounts. Write "agreed a price" or "paid", never the figure. The figure
+  lives where the company keeps it.
+- **Payment details**: bank, card or other account numbers.
+- **Credentials**: tokens, passwords, keys, recovery codes, or anything else that lets someone log in.
+- **Contact details**: e-mail addresses, phone numbers, postal addresses.
+- **Private life unrelated to work**: anything personal that a colleague would not need in order to do the
+  work.
+- **Raw quotes of messages from customers or other third parties.** Paraphrase the fact in one sentence
+  and point to where it came from.
+- **Anything meant for a narrower audience.** Everything here is readable by every agent in the
+  repository. Material in a `restricted: true` folder stays there and never comes here, not even
+  summarised.
+
+When in doubt, leave it out. A fact that was not stored can be learned again; a leaked one cannot be
+unleaked. Git keeps every committed version, so removing a leak needs a history rewrite, which is an R3
+decision for a human.
+
+Before every commit, the skill's scan (`.claude/skills/memory/scan.sh`) blocks a run whose added lines
+look like an amount, a payment detail, a credential or contact details. It is a regex net, not a judge:
+the list above is the rule. Patterns that only this company needs (currencies the built-in set does not
+cover, internal code names) go in `scan-extra.txt` in this folder, one `name<TAB>extended regex` per line.
+
+## Memory stays inside the company
+
+Memory is read by the company's agents and humans, in this repository, and nowhere else. Its text is
+never posted to an issue, a chat, an e-mail or any other channel, and never copied into anything that
+leaves the company, such as an upstream proposal or a public issue: those cite their sources instead. The
+one place a run's text is shown is the reply to the human in the session that ran it.
+
+## Entry format
+
+Each topic file is a list of entries. One entry is one fact:
+
+```markdown
+### release-notes-come-from-the-changelog
+- **Fact:** Release notes are cut from the CHANGELOG entry of the version, never written by hand.
+- **Remembered:** YYYY-MM-DD
+- **Confirmed:** YYYY-MM-DD
+- **Source:** .claude/skills/release-from-changelog/SKILL.md
+```
+
+- The heading is a kebab-case slug, unique across the whole folder. It stays stable, because the journal
+  and later corrections refer to it.
+- `Fact` is one or two plain sentences.
+- `Remembered` is the day it was first stored. `Confirmed` is the last day a source showed that it still
+  holds.
+- `Source` is a pointer and never a quote: an issue (`#<n>`), a commit hash, a file path, a run record, or
+  `session YYYY-MM-DD`.
+
+A rule (an entry in `decisions-and-preferences.md` or `lessons.md`) also carries:
+
+- **Said by:** a pointer to the human's own words (an issue comment, `session YYYY-MM-DD`), or
+  `agent-proposed` when an agent inferred it. An agent-proposed rule is a proposal until a human confirms
+  it; the confirmation then becomes its pointer.
+- **Scope:** the process, zone or project the rule applies to. `company` only when a human said so.
+- **Review by:** YYYY-MM-DD, the date by which a human looks at the rule again to keep, narrow or retire
+  it (`.claude/CLAUDE.md`, "A standing rule says who made it"). Until then, and after it until a human
+  decides, the rule applies as written.
+
+## Add, update, retire
+
+- **Add** an entry when the sources show a durable fact that is not already here. Put it in the one topic
+  file it fits best; never store the same fact in two files.
+- **Update** an entry when the fact changed or was seen again: rewrite `Fact` if it changed, bump
+  `Confirmed`, and add the new source to `Source`.
+- **Retire** an entry when it is no longer true or was wrong. Delete it outright; git keeps the history. An
+  entry replaced by a new fact is retired, and the new fact gets its own entry or an update.
+- One-off events ("ran `review-history` today") are not memory. The pattern they show might be.
+- Keep each topic file under about 150 entries. If one grows past that, retire stale entries before adding
+  more.
+- After any change, update the topic's line in [`INDEX.md`](INDEX.md), with the entry count and the date.
+
+The topic files are the company's choice. Add, rename or merge them as the work needs; keep `INDEX.md` in
+step, and keep each fact in one file only.
+
+## The journal
+
+Each run also writes `journal/YYYY-MM-DD.md`, the record of that run:
+
+```markdown
+# Memory YYYY-MM-DD
+
+## Summary
+- <one plain sentence: the most consequential thing memory learned or corrected>
+- <up to two more, or none>
+
+Counts: +A / ~U / -R, T entries in memory; read: this session | none, N commits, N run records, N issues.
+
+## Changes
+- Added: slug-one, slug-two
+- Updated: slug-three
+- Retired: none
+
+## Sources read
+- Session: this session | none
+- Repository: N commits, N new run records, N issues updated
+- Blind spots: none | <one line each>
+```
+
+In the counts line, `+A`, `~U` and `-R` are the numbers of entries the run added, updated and retired,
+and `T` is the number of entries in memory after it. The reply to the human spells them out in words.
+The summary lines are the ones shown to the human, word for word: the journal is written first and the
+message is copied from it, so the scan of the commit also covers what the human is shown. Slug lists name
+entries only; the journal never repeats an entry's text. Source counts are counts only. A second run on
+the same date appends a new `# Memory YYYY-MM-DD (HH:MM UTC)` section to the existing file; it never
+overwrites an earlier record.
+
+## Rollback
+
+Each run is one commit touching only `company/memory/`, with the subject `chore(memory): YYYY-MM-DD`. List
+them with `git log --format='%h %ad %s' --date=short -E --grep '^chore\(memory\): [0-9]' -- company/memory/`.
+
+- **Undo the latest run:** `git revert --no-edit <its hash>`, then push.
+- **Undo everything since a run:** revert every run commit from the newest back to that one, newest first,
+  in one command (`git revert --no-edit <newest> ... <that run>`), then push. Each revert lands on a tree
+  its successors have already undone, so they apply cleanly.
+- **Remove one older run and keep the later ones:** a plain revert conflicts, because `INDEX.md` changes on
+  every run. Do it by hand from the run's journal (`## Changes`): delete its Added entries unless a later
+  run updated them; restore its Updated and Retired entries from `git show <hash>^:<file>` unless a later
+  run changed them again; recount `INDEX.md`; run the scan; commit `chore(memory): undo YYYY-MM-DD`
+  touching only `company/memory/`.
+- **This README and `scan-extra.txt` are never part of a run.** A rules change is committed on its own
+  (`docs(memory): ...`), so reverting runs never reverts a rule.
+
+## Calibration
+
+A human reading the run's summary is the content check. When a human corrects something ("that is
+wrong", "don't keep that", "remember it as ..."):
+
+1. Fix or retire the entry in the next run, or at once if asked.
+2. File a backlog item with `kind: lesson` (`mistake_class: memory-wrong-fact`, or `memory-leak` if an
+   amount, a secret or contact details got through).
+3. Add a rule to this README, under the section it belongs to, so that the next run does not repeat the
+   mistake. Like every rule, it carries all three fields: `Said by:` (a pointer to the correction),
+   `Scope:` (no wider than the case the human corrected) and `Review by:` (a date).
+
+Rules added from corrections:
+
+- (none yet)
