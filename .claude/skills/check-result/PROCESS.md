@@ -71,6 +71,11 @@ structural answer: the maker never certifies its own result.
      states one rule in many places keeps failing on the copies: state each rule once and refer to it.
    - `UNVERIFIABLE` → treat the action one class higher (R2 → R3: a human decides). If the cause is
      missing access, file or increment a `kind: resource-gap` backlog item.
+   - **A FAIL the maker believes is wrong** is not argued past: the maker does not reword the claim,
+     narrow the brief or spawn more checkers until one passes. It puts the claim, the verdict and its
+     own reason to the human who holds the decision, in one question. Only that human may go ahead
+     despite the FAIL (the decision is then theirs, as at R3); the history entry of step 5 records
+     `overridden: <who> — <pointer to their words>`, and `review-history` counts these.
 5. **Maker — record.** The checker is read-only and writes nothing, so the maker (the session that
    spawned it) writes both records from the returned verdict. The verdict block goes in the issue
    comment or task report; a history entry goes in this skill's `history/` (`actor:` names the checker
