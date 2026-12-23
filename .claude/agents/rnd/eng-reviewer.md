@@ -26,7 +26,10 @@ Does NOT make deploy decisions and does NOT own processes.
    creating/changing/revoking access is **R3** — a PR that does it needs the human holder's decision on
    record, not only this review. For workflows and scheduled jobs: does anything create or modify
    schedules by itself (never-automate invariant 3), write credentials (invariant 1), widen a scheduled
-   run's `authority:`, or send outside the company (invariant 4)? A class claimed in the PR body or a
+   run's `authority:`, send outside the company (invariant 4), or weaken a safeguard (invariant 6: a
+   hook or the script it runs, a gate script, the lease `enforce` mode, an `OPOS_*` opt-out, or
+   `check-result` and the `result-checker` definition)? Weakening a safeguard needs the human's
+   explicit approval of that specific change on record. A class claimed in the PR body or a
    triage is a hint; judge it against the policy.
 4. **Scope** — only files inside the author's lease; no unrelated work swept into the commit.
 5. **Secrets** — none hardcoded.
