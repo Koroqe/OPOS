@@ -18,6 +18,11 @@ def _skip_spec():
     return pathspec.PathSpec.from_lines("gitwildmatch", cfg["_skip_if_exists"])
 
 
+def _exclude_spec():
+    cfg = yaml.safe_load((ROOT / "copier.yml").read_text(encoding="utf-8"))
+    return pathspec.PathSpec.from_lines("gitwildmatch", cfg["_exclude"])
+
+
 class TestSkipIfExistsAnchoring(unittest.TestCase):
     def test_framework_constitution_is_not_frozen_at_scaffold(self):
         """`.claude/CLAUDE.md` MUST keep updating.
@@ -73,3 +78,36 @@ class TestSkipIfExistsAnchoring(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCompanyMemoryNeverShips(unittest.TestCase):
+    """`company/memory/` is one company's own record of what it learned.
+
+    It is created at runtime by `/memory init` and must never ship in a scaffold, the framework
+    repo's own memory included: the same leak class as maintainer backlog items reaching consumers.
+    The skill and its templates, by contrast, are CORE and must keep updating.
+    """
+
+    def test_memory_folder_is_excluded(self):
+        spec = _exclude_spec()
+        for path in (
+            "company/memory/README.md",
+            "company/memory/INDEX.md",
+            "company/memory/people.md",
+            "company/memory/journal/2001-01-01.md",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(spec.match_file(path), f"{path} must never ship")
+
+    def test_memory_skill_and_templates_ship_and_update(self):
+        exclude, skip = _exclude_spec(), _skip_spec()
+        for path in (
+            ".claude/skills/memory/SKILL.md",
+            ".claude/skills/memory/PROCESS.md",
+            ".claude/skills/memory/scan.sh",
+            "shared/templates/MEMORY-README.md.tmpl",
+            "shared/templates/MEMORY-INDEX.md.tmpl",
+        ):
+            with self.subTest(path=path):
+                self.assertFalse(exclude.match_file(path), f"{path} must ship")
+                self.assertFalse(skip.match_file(path), f"{path} must keep updating")

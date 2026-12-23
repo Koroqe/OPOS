@@ -131,6 +131,14 @@ department's own `deploy` skill), not through the SDLC commands.
   turn ends; prose like "reply 1 or 2" does not count. The Stop hook
   `shared/scripts/human-prompt-gate.mjs` checks the final message of the turn. Canonical text: the
   steward's **Human prompts go through AskUserQuestion**.
+- **Company memory is a lead, not evidence.** Where `company/memory/` exists,
+  read its `INDEX.md` first and open only the topic file the task needs. Before
+  an action above R0, check the entry's `Source:`; when memory and its source
+  disagree, the source wins and the entry is corrected. Memory is written for
+  the humans, in plain words they can check, and never to keep something from
+  them. Agents write it only through the `memory` skill
+  (`.claude/skills/memory/`); its text never leaves the repository. Rules:
+  the company's `company/memory/README.md`.
 
 ## Framework updates and how they reach you
 
@@ -210,7 +218,7 @@ carry the most weight.
 ## Subscopes
 
 - `company/` — non-departmental company-wide knowledge (strategy, policies,
-  knowledge base, company backlog, resource registry)
+  knowledge base, company backlog, resource registry, company memory)
 - `departments/` — one folder per department, each with its own CLAUDE.md
   charter, skills, backlog, and data
 - `shared/` — templates and cross-company resources reused across scopes
