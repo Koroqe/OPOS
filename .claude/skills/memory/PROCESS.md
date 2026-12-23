@@ -44,7 +44,8 @@ rule. `scan.sh` is an independent net over the staged diff before every commit, 
 - `company/memory/` exists (`init` creates it) and has no uncommitted edits.
 - The run starts from the remote default branch: in place only when the session is on the default
   branch with no commits the remote lacks, else in a fresh worktree started from `origin/<default>`.
-  The run's branch is always created from `origin/<default>`, never from whatever is checked out.
+  The run's branch is always created from `<base>`, the commit step 1 recorded (`origin/<default>` at
+  that time), never from whatever is checked out later.
 - In place, the default branch fast-forwards cleanly (`git pull --ff-only`); a failed pull stops the
   run. A fresh worktree is already at `origin/<default>` and skips the pull.
 - This session holds, or can acquire, `process:memory` and `path:company/memory/**`.
@@ -54,11 +55,14 @@ rule. `scan.sh` is an independent net over the staged diff before every commit, 
 Mirrors SKILL.md:
 
 1. Pre-flight: run in place only on the default branch with nothing unpushed, else in a fresh worktree
-   from `origin/<default>`; the folder exists and is clean; in place, `git pull --ff-only`.
+   from `origin/<default>`; the folder exists and is clean; in place, `git pull --ff-only`. Then print
+   `git rev-parse HEAD` and record it as `<base>` in the run's notes (agents keep no shell variables
+   between calls).
 2. Leases: `process:memory`, then `path:company/memory/**` (with a scope that also covers `./history/`).
    `0` proceed, `9` proceed as before leases existed, `3` bring the checkout up to date and retry (in
    place `git pull --ff-only`; in a fresh worktree `git fetch origin <default>`, then
-   `git switch --detach origin/<default>`), `2` stop and name the holder, anything else stop.
+   `git switch --detach origin/<default>`; either way, record the new HEAD as `<base>`), `2` stop and
+   name the holder, anything else stop.
 3. Gather the sources since the last run's commit: this session's human statements and decisions;
    commits, run records and task issues in the repository. Never read restricted folders, `.env*`,
    credentials or anything outside the repository. A source that cannot be read is a blind spot.
@@ -68,15 +72,17 @@ Mirrors SKILL.md:
 6. Mechanical checks: paths, counts, unique slugs, journal shape.
 7. Stage `company/memory/` and run `scan.sh`. `0` continue; `1` reword and re-scan at most twice, then
    discard and file `kind: lesson` (`memory-scan-hit`); `2` discard.
-8. `commit-gate`; check that `git rev-parse HEAD` still equals `git rev-parse origin/<default>` (if not,
-   discard and record a `failure`); then commit by path on a branch `memory/YYYY-MM-DD` created from
-   `origin/<default>`: `chore(memory): YYYY-MM-DD`.
+8. `commit-gate`; check that `git rev-parse HEAD` still equals `<base>`, never `origin/<default>`, which
+   every worktree shares and any other session's fetch moves (if not, discard and record a `failure`);
+   then commit by path on a branch `memory/YYYY-MM-DD` created from `<base>`
+   (`git switch -c memory/YYYY-MM-DD <base>`): `chore(memory): YYYY-MM-DD`.
 9. Write and commit the run record (counts only).
-10. Check the branch holds only the run's commits (two, or one when step 7 skipped the memory commit),
-    then land it without force: in place, fast-forward it into the default branch and push; in a fresh
+10. Check the branch holds only the run's commits (two, or one when step 7 or step 8 skipped the memory
+    commit), then land it without force: in place, fast-forward it into the default branch and push; in a fresh
     worktree, `git push origin memory/YYYY-MM-DD:<default>`. A refused push gets one
     `git pull --no-rebase origin <default>`, the count check again (its merge commit is expected) and
-    one more push; a second refusal stops the run with the commits kept locally.
+    one more push; a merge that stops on a conflict (`git merge --abort`) stops the run, and a second
+    refusal stops it with the commits kept locally.
 11. Show the human the journal summary word for word, each line on its own `>` quote line, in the
     report shape (the counts in words, how it was checked, the blind spots), ask with `AskUserQuestion`
     whether anything in it is wrong (a correction is typed as the free-text answer; non-interactive: a
@@ -126,7 +132,7 @@ Mirrors SKILL.md:
 
 ## Rollback
 
-Each run is one commit, so rollback is `git revert`:
+Each run's memory changes are one commit, so rollback is `git revert`:
 
 1. **The latest run:** `git revert --no-edit <hash>`, then push.
 2. **Everything since a given run:** revert its commit and every later run commit, newest first, in one

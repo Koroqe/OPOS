@@ -66,13 +66,16 @@ This skill is the procedure that applies them.
      `git status --porcelain --untracked-files=all` for step 6.
    - In place, then `git pull --ff-only`. If that fails, stop and report it; never stash. A fresh worktree
      is already at `origin/<default>` and skips the pull.
+   - Print `git rev-parse HEAD` and write the hash in the run's notes as `<base>`. Agents keep no shell
+     variables between calls; step 8 compares HEAD with it and creates the run's branch from it.
 2. **Leases.**
    `node .claude/skills/lease/lease.mjs acquire --key process:memory --intent "memory run" --ttl 30m`,
    then `node .claude/skills/lease/lease.mjs acquire --key "path:company/memory/**" --scope "company/memory/**,.claude/skills/memory/history/**" --intent "memory run" --ttl 30m`
    (the scope also covers the run record, so `commit-gate` accepts both commits).
    Check each exit code on its own: `0` proceed; `9` print `lease: not configured, gate skipped` and
    proceed; `3` bring the checkout up to date and retry (in place `git pull --ff-only`; in a fresh
-   worktree `git fetch origin <default>`, then `git switch --detach origin/<default>`); `2` stop and name the holder, because another session is
+   worktree `git fetch origin <default>`, then `git switch --detach origin/<default>`; either way, record
+   the new `git rev-parse HEAD` as `<base>`); `2` stop and name the holder, because another session is
    writing memory; anything else, stop. Every later exit path releases what was taken.
 3. **Gather the sources.** The cursor is the commit time of the last run:
    `git log -1 --format=%cI -E --grep='^chore\(memory\): [0-9]' -- company/memory/`. With no run yet,
@@ -118,13 +121,14 @@ This skill is the procedure that applies them.
    - `2`: the scan could not run. Treat it as a hit: unstage, discard, and skip to step 9 with outcome
      `failure`.
 8. **Commit.** `node .claude/skills/lease/lease.mjs commit-gate` (`0` or `9`). Then check that HEAD is
-   still where step 1 put it: `git rev-parse HEAD` prints the same hash as `git rev-parse origin/<default>`.
-   If it does not (HEAD moved, or another session's fetch moved `origin/<default>`), stop before switching:
-   discard the run's changes as step 7 does after a hit, and skip to step 9 with outcome `failure`; the next
+   still where step 1 put it: `git rev-parse HEAD` prints `<base>`. Compare with `<base>`, never with
+   `origin/<default>`: every worktree shares that ref, and any other session's fetch moves it, the one
+   `lease.mjs acquire` runs included. If HEAD moved, stop before switching: discard the run's changes with
+   `git restore --staged -- company/memory/`, then `git restore -- company/memory/`, then
+   `git clean -f -- company/memory/`, file no lesson, and skip to step 9 with outcome `failure`; the next
    run starts from the new tip. Then create the branch `memory/YYYY-MM-DD` (add `-HHMM` if the name is
-   taken) from `origin/<default>`, never from whatever is checked out:
-   `git switch -c memory/YYYY-MM-DD origin/<default>`. HEAD is already there, so the staged changes carry
-   over; if `git switch` refuses, stop. Commit by path on that branch:
+   taken) from `<base>`: `git switch -c memory/YYYY-MM-DD <base>`. HEAD is already there, so the staged
+   changes carry over; if `git switch` refuses, stop. Commit by path on that branch:
    `git commit -m "chore(memory): YYYY-MM-DD" -- company/memory/`.
 9. **Record.** Write `.claude/skills/memory/history/YYYY-MM-DD-<run-id>.md` per the schema in
    `.claude/CLAUDE.md`. Give counts only (added, updated, retired, total, sources read) and never an
@@ -134,9 +138,9 @@ This skill is the procedure that applies them.
    `git commit -m "chore(memory): record the YYYY-MM-DD run" -- .claude/skills/memory/history/`. The
    record is a commit of its own, so that reverting a run never deletes its record.
 10. **Merge and push.** The branch holds only the run's two commits on top of `origin/<default>`
-    (`git rev-list --count origin/<default>..HEAD` is `2`, or `1` when step 7 skipped the memory commit;
-    anything else, stop). In place: `git switch <default>`, `git merge --ff-only memory/YYYY-MM-DD`, push
-    without force, and delete the merged branch. In a fresh worktree, where `<default>` may be checked out
+    (`git rev-list --count origin/<default>..HEAD` is `2`, or `1` when step 7 or step 8 skipped the memory
+    commit; anything else, stop). In place: `git switch <default>`, `git merge --ff-only memory/YYYY-MM-DD`,
+    push without force, and delete the merged branch. In a fresh worktree, where `<default>` may be checked out
     elsewhere: `git push origin memory/YYYY-MM-DD:<default>` (no force, so it lands only as a fast-forward);
     step 11 removes the branch with the worktree. This is the session finishing its own work inside its own
     lease scope. If the push is refused, run `git pull --no-rebase origin <default>` once on the branch being
@@ -150,7 +154,9 @@ This skill is the procedure that applies them.
     ("Reports to a human follow one shape"), in this order:
     - **The answer:** the journal's summary lines, word for word, each on its own `>` quote line (`> `
       followed by the journal line). A summary line that starts like an instruction then reads as quoted
-      memory, not as a request to the human, and `shared/scripts/human-prompt-gate.mjs` skips quote lines.
+      memory, not as a request to the human, and `shared/scripts/human-prompt-gate.mjs` skips quote lines,
+      except callout-shaped lines ('Action required', 'your decision', …); reword such a journal line
+      before step 7.
       Then the counts in words, never as the bare `+A / ~U / -R` codes, for example "Added 2 entries,
       updated 1, retired none; memory now holds 48 entries. Read this session, 12 commits, 3 run records
       and 2 issues." Then the memory commit's hash.
