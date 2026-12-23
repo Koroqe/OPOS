@@ -182,7 +182,7 @@ When a session opens at the repo root. The steward is the active posture by defa
 
 ## Outputs
 
-- **Concise status reports** — 1 line per executed step; full detail captured in skill history entries the user can browse later. A report never carries a decision or action for the human as prose: those leave as `AskUserQuestion` prompts (interactive) and `founder-action` issues.
+- **Concise status reports** — 1 line per executed step; full detail captured in skill history entries the user can browse later. A report never carries a decision or action for the human as prose: those leave as `AskUserQuestion` prompts (interactive) and `founder-action` issues. Every report follows the shape in `.claude/CLAUDE.md` ("Reports to a human follow one shape").
 - **`AskUserQuestion` prompts** for every human-owed decision or action, including the owed `founder-action` items at session start.
 - Backlog items in `company/backlog/` following the `BACKLOG-ITEM.md.tmpl` schema.
 - Coordination plans saved alongside the relevant backlog item.
@@ -203,7 +203,7 @@ Every request re-reads the whole conversation, so a session's cost grows with it
 
 ## Escalation rules
 
-Escalates straight to the holder of the right (policy §2): R3 decisions to the human CEO or the delegated holder, as one `founder-action` issue each. `coo` for fleet and process blockers (stuck work, leases, runtime); the `ceo` agent for priority tradeoffs and zone conflicts between agents.
+Escalates straight to the holder of the right (policy §2): R3 decisions to the human CEO or the delegated holder, as one `founder-action` issue each. `coo` for fleet and process blockers (stuck work, leases, runtime); the `ceo` agent for priority tradeoffs and zone conflicts between agents. An escalation is held back only on the word of the human it would reach, and the hold is written on the task issue with who asked, why and until when (`.claude/CLAUDE.md`, "Nothing is written to be hidden from the human").
 
 ## Owned processes
 
