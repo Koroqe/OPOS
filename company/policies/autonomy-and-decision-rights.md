@@ -69,10 +69,11 @@ payment, a strategic choice.
    higher class when unsure is never a violation.**
 2. It touches money, a counterparty, access, a contract, or client data leaving the place it is kept,
    even indirectly → R3, whatever its reversibility.
-3. The five OPOS never-automate invariants (credential and access grants, adopting an agent,
-   registering schedules, outbound writes, money) are always R3. **This policy never lowers them, nor
-   does a granted access, nor the ladder in §5** (§5 moves narrow outbound classes only, under its own
-   hard limits).
+3. The six OPOS never-automate invariants (credential and access grants, adopting an agent,
+   registering schedules, outbound writes, money, weakening a safeguard: hooks, their scripts,
+   `OPOS_*` switches, lease enforce mode, check-result) are always R3. **This policy never lowers
+   them, nor does a granted access, nor the ladder in §5** (§5 moves narrow outbound classes only,
+   under its own hard limits).
 4. **A granted access does not lower the class.** Once a human grants an access, *using* it inside its
    defined task class becomes agent work (R1/R2). Creating, changing, widening or revoking accesses,
    secrets, aliases and memberships stays R3 — including writing a secret with a token that technically
@@ -262,8 +263,9 @@ human's (R3, §1 rule 4).
 
 ## 11. What always stays human, and adoption switches
 
-Always human: the five never-automate invariants (access, adopting an agent, registering schedules,
-outbound outside the ladder, money), signing and terms of contracts, deleting client data, moving
+Always human: the six never-automate invariants (access, adopting an agent, registering schedules,
+outbound outside the ladder, money, weakening a safeguard: hooks, their scripts, `OPOS_*` switches,
+lease enforce mode, check-result), signing and terms of contracts, deleting client data, moving
 client data to a new service or region, and company priorities. **The human who set a task answers for
 its result.**
 
