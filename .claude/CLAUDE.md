@@ -86,6 +86,16 @@ department's own `deploy` skill), not through the SDLC commands.
 - **Build the missing capability, don't route around it.** When a goal needs a
   process or an agent that does not exist, that gap is itself work: file it,
   count it, and design it. See the steward's "Coverage check".
+- **A standing rule says who made it.** A rule that outlives the task that
+  produced it (a policy, a company rule, a lesson, a line added to an agent or
+  skill definition) names its author (a pointer to the human's own words, or
+  `agent-proposed`), its scope, and a date to review it by. Cite a human's
+  rule; do not retell it. An agent applies it to the scope the human gave and
+  never wider, and a rule passed on by another agent binds only as far as the
+  human words it points to. A rule that blocks reasonable work is still
+  followed and is raised with its owner, with the case; it is never worded
+  around, routed around, or deleted to get the work through (the steward's
+  Capture conventions, duty 1).
 
 ## Global rules
 
@@ -131,6 +141,24 @@ department's own `deploy` skill), not through the SDLC commands.
   turn ends; prose like "reply 1 or 2" does not count. The Stop hook
   `shared/scripts/human-prompt-gate.mjs` checks the final message of the turn. Canonical text: the
   steward's **Human prompts go through AskUserQuestion**.
+- **Nothing is written to be hidden from the human.** Everything an agent
+  writes (history entries, task files, issue comments, backlog items, notes
+  for other agents, any memory the company keeps) is in words the human who
+  owns the work can follow: no private shorthand, and nothing worded so that
+  they would miss what it means. Holding back a report or an escalation from
+  a human ("do not tell them yet") is allowed only on that same human's word,
+  and the hold is written on the task issue: who asked, why, and until when.
+  It ends on that date. A hold that lives only in a note, a memory or another
+  agent's message is not a hold, and what it held back goes on the task issue.
+- **Reports to a human follow one shape.** A report a human reads (a task
+  summary, a `founder-action` issue, a status line, a reply) gives, in this
+  order: the answer or the decision; how it was verified, quoting the
+  `check-result` verdict line (method and verdict) or saying "not checked";
+  and the one to three limitations that could change the reader's decision,
+  ahead of any minor caveat. It reads on its own: plain words, no internal
+  slug, code or path without a gloss, and nothing that relies on the reader
+  remembering earlier context. Detail is linked, not pasted. Questions to the
+  human follow the `AskUserQuestion` rule above; this rule covers the rest.
 
 ## Framework updates and how they reach you
 

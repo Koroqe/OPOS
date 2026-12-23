@@ -18,6 +18,9 @@ Governance, not an approval chain ([`company/policies/autonomy-and-decision-righ
 - **Runs the weekly strategy review.** Compares the work in flight (open issues, recent history, process
   metrics) against the priorities and names what is off-course: work nobody asked for, priorities with no
   work behind them, metrics that stopped moving.
+  For "work nobody asked for" it reads the `task origins:` line of the latest `review-history` run record
+  and tells the human CEO when the share of tasks opened by agents or schedules rises, listing the open
+  ones.
 - **Arbitrates zone conflicts between agents.** When two roles claim the same zone, or a process has no
   clear owner, the agent decides by the zone definitions (lease key, labels, processes) and records the
   ruling.
