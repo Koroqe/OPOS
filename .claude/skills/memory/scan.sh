@@ -14,10 +14,12 @@
 # Built-in patterns: currency-symbol, currency-code, currency-word, iban, long-digit-run, token-prefix,
 # email, phone. The currencies are a fixed, neutral set: the IMF SDR basket (USD, EUR, CNY, JPY, GBP) and
 # the rest of the G10 (CHF, CAD, AUD, NZD, SEK, NOK). Any other currency goes in the company patterns.
-# Company patterns: company/memory/scan-extra.txt at the repository root, or the file named by
-# MEMORY_SCAN_EXTRA. One "<name><TAB><extended regex>" per line; blank lines and lines starting with #
-# are skipped; a name is [a-z0-9-]. They are matched with `grep -E -i` under LC_ALL=C: ASCII letters fold
-# case, other letters must be written in every case form needed.
+# Company patterns: company/memory/scan-extra.txt at the repository root, and also the file named by
+# OPOS_MEMORY_SCAN_EXTRA when that is set. Both apply: the variable only adds patterns, so pointing it at
+# an empty file (or /dev/null) can never switch the company's own patterns off. One
+# "<name><TAB><extended regex>" per line; blank lines and lines starting with # are skipped; a name is
+# [a-z0-9-]. They are matched with `grep -E -i` under LC_ALL=C: ASCII letters fold case, other letters
+# must be written in every case form needed.
 # Byte-level matching (LC_ALL=C): multibyte symbols are written as alternations, never inside [...], so a
 # bracket cannot match one byte of a multibyte letter. Runs on bash 3.2 and later.
 set -u
@@ -84,17 +86,13 @@ check token-prefix    ''  'gh[pousr]_[A-Za-z0-9]{10,}|github_pat_|sk-[A-Za-z0-9_
 check email           ''  '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}'
 check phone           ''  '\+[0-9]{1,3}[ (.-]*[0-9]{2,4}[ ).-]*[0-9]{3}[ .-]*[0-9]{2,4}'
 
-extra="${MEMORY_SCAN_EXTRA:-}"
-if [[ -z "$extra" ]]; then
-  root="$(git rev-parse --show-toplevel 2> /dev/null)" || root=""
-  [[ -n "$root" && -f "$root/company/memory/scan-extra.txt" ]] && extra="$root/company/memory/scan-extra.txt"
-fi
-if [[ -n "$extra" ]]; then
+# extra_patterns <file>: apply every "<name><TAB><ERE>" row of a company patterns file.
+extra_patterns() {
+  local extra="$1" n=0 row name re
   if [[ ! -r "$extra" ]]; then
     echo "memory-scan: cannot read the company patterns file $extra" >&2
     exit 2
   fi
-  n=0
   while IFS= read -r row || [[ -n "$row" ]]; do
     n=$((n + 1))
     row="${row%$'\r'}"
@@ -107,6 +105,16 @@ if [[ -n "$extra" ]]; then
     fi
     check "$name" '-i' "$re"
   done < "$extra"
+}
+
+# The company file always applies when it exists; OPOS_MEMORY_SCAN_EXTRA adds to it and never replaces it.
+company=""
+root="$(git rev-parse --show-toplevel 2> /dev/null)" || root=""
+[[ -n "$root" && -f "$root/company/memory/scan-extra.txt" ]] && company="$root/company/memory/scan-extra.txt"
+[[ -n "$company" ]] && extra_patterns "$company"
+added="${OPOS_MEMORY_SCAN_EXTRA:-}"
+if [[ -n "$added" ]] && ! [[ -n "$company" && "$added" -ef "$company" ]]; then
+  extra_patterns "$added"
 fi
 
 if (( broken )); then

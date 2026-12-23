@@ -32,7 +32,7 @@ function repoWith(files = {}) {
 
 function scan(cwd, args = [`${MEM}/`], env = {}) {
   const base = { ...process.env };
-  delete base.MEMORY_SCAN_EXTRA;
+  delete base.OPOS_MEMORY_SCAN_EXTRA;
   const r = spawnSync('bash', [SCAN, ...args], { cwd, encoding: 'utf8', env: { ...base, ...env } });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
@@ -107,11 +107,48 @@ test('company patterns from company/memory/scan-extra.txt are applied, case-inse
   assert.ok(!r.out.includes('Bluebird'));
 });
 
-test('MEMORY_SCAN_EXTRA names another patterns file; CRLF line endings are accepted', () => {
+test('OPOS_MEMORY_SCAN_EXTRA names another patterns file; CRLF line endings are accepted', () => {
   const dir = repoWith({ [`${MEM}/projects.md`]: entry('Work on Project Bluebird started.') });
   const extra = path.join(dir, 'patterns.txt');
   fs.writeFileSync(extra, 'code-name\tbluebird\r\n');
-  const r = scan(dir, [`${MEM}/`], { MEMORY_SCAN_EXTRA: extra });
+  const r = scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: extra });
+  assert.equal(r.code, 1, r.out + r.err);
+  assert.match(r.out, /projects\.md: code-name/);
+});
+
+test('OPOS_MEMORY_SCAN_EXTRA=/dev/null still applies the company patterns file: the variable adds, never replaces', () => {
+  const dir = repoWith({
+    [`${MEM}/scan-extra.txt`]: 'code-name\tproject[- ]?bluebird\n',
+    [`${MEM}/projects.md`]: entry('Work on Project Bluebird started.'),
+  });
+  git(dir, 'reset', '-q', '--', `${MEM}/scan-extra.txt`);
+  const r = scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: '/dev/null' });
+  assert.equal(r.code, 1, r.out + r.err);
+  assert.match(r.out, /projects\.md: code-name/);
+  assert.ok(!r.out.includes('Bluebird'));
+});
+
+test('OPOS_MEMORY_SCAN_EXTRA adds its patterns to the company file: both files hit', () => {
+  const dir = repoWith({
+    [`${MEM}/scan-extra.txt`]: 'code-name\tbluebird\n',
+    [`${MEM}/projects.md`]: entry('Work on Project Bluebird and Project Kestrel started.'),
+  });
+  git(dir, 'reset', '-q', '--', `${MEM}/scan-extra.txt`);
+  const extra = path.join(dir, 'patterns.txt');
+  fs.writeFileSync(extra, 'other-name\tkestrel\n');
+  const r = scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: extra });
+  assert.equal(r.code, 1, r.out + r.err);
+  assert.match(r.out, /projects\.md: code-name/);
+  assert.match(r.out, /projects\.md: other-name/);
+});
+
+test('the retired name MEMORY_SCAN_EXTRA does nothing: the company file still applies', () => {
+  const dir = repoWith({
+    [`${MEM}/scan-extra.txt`]: 'code-name\tbluebird\n',
+    [`${MEM}/projects.md`]: entry('Work on Project Bluebird started.'),
+  });
+  git(dir, 'reset', '-q', '--', `${MEM}/scan-extra.txt`);
+  const r = scan(dir, [`${MEM}/`], { MEMORY_SCAN_EXTRA: '/dev/null' });
   assert.equal(r.code, 1, r.out + r.err);
   assert.match(r.out, /projects\.md: code-name/);
 });
@@ -120,12 +157,12 @@ test('a malformed or unreadable patterns file is "could not run" (exit 2), never
   const dir = repoWith({ [`${MEM}/projects.md`]: entry('A plain fact.') });
   const bad = path.join(dir, 'bad.txt');
   fs.writeFileSync(bad, 'no tab on this line\n');
-  assert.equal(scan(dir, [`${MEM}/`], { MEMORY_SCAN_EXTRA: bad }).code, 2);
+  assert.equal(scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: bad }).code, 2);
   fs.writeFileSync(bad, 'Bad_Name\tx\n');
-  assert.equal(scan(dir, [`${MEM}/`], { MEMORY_SCAN_EXTRA: bad }).code, 2);
+  assert.equal(scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: bad }).code, 2);
   fs.writeFileSync(bad, 'broken\t(unclosed\n');
-  assert.equal(scan(dir, [`${MEM}/`], { MEMORY_SCAN_EXTRA: bad }).code, 2);
-  assert.equal(scan(dir, [`${MEM}/`], { MEMORY_SCAN_EXTRA: path.join(dir, 'missing.txt') }).code, 2);
+  assert.equal(scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: bad }).code, 2);
+  assert.equal(scan(dir, [`${MEM}/`], { OPOS_MEMORY_SCAN_EXTRA: path.join(dir, 'missing.txt') }).code, 2);
 });
 
 test('outside a git repository the scan cannot run: exit 2', () => {
