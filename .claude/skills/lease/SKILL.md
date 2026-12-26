@@ -96,6 +96,17 @@ Every caller handles the exit code the same way:
 Exit `9` is the upgrade guarantee. A company that has not run `init-ledger` has not opted in, and pulling a new OPOS release must not change how its task lifecycle behaves.
 
 Under `enforce: warn`, `check` and `commit-gate` return `0` for what would have been a refusal, and log it to `.state/would-block.jsonl` instead. `acquire` always refuses a conflict with `2`, whatever the mode — the protocol cannot be half-applied to the act of claiming. **That is why the task skills gate with `acquire`, not `check`** (v0.17.2): it protects a task from a second session even while `issue:` enforcement is still `warn`, and it leaves the visible 🔒 claim on every task a session touches.
+
+## commit-gate and the task lease
+
+`commit-gate` checks that a lease this clone holds authorizes each staged path:
+
+- A path inside the `--scope` of a held lease passes, as before. A `path:` key's scope defaults to its glob.
+- A path outside every held scope passes on a held **task lease** (`issue:<repo>#<N>` on the task repo, the lease the task skills above take without `--scope`), but only if no other holder's live lease reserves it. The gate then reads the live records: the registry, plus each issue that carries the index label. A path that another lease covers is refused with `2`, and the message names the holder. If those records cannot be read, or the clone is offline, the gate refuses with `6`.
+- With no task lease, a path outside every held scope is still `7`, or `4` when the clone holds no lease at all.
+
+So ordinary task work needs no `--scope`, and a second session still cannot commit into a folder that someone else holds. To keep a folder to yourself during a task, take a `path:` lease on it; a task lease reserves no paths for its holder.
+
 ## Procedure
 
 ```
@@ -131,7 +142,7 @@ label, the lease must still be recorded somewhere you control.
 node .claude/skills/lease/lease.mjs acquire --key "path:company/ops/**" --scope "company/ops/**" --intent "regenerate projections"
 node .claude/skills/lease/lease.mjs check   --key "issue:<owner>/<repo>#<N>"
 node .claude/skills/lease/lease.mjs renew   --all
-node .claude/skills/lease/lease.mjs commit-gate             # also a heartbeat; refuses (5 revoked, 3 yielded, else 4; warn-only under enforce: warn) if it lost the lease covering a staged path
+node .claude/skills/lease/lease.mjs commit-gate             # also a heartbeat; refuses (5 revoked, 3 yielded, else 4; warn-only under enforce: warn) if it lost the lease covering a staged path; 2 if a path it covers only by the task lease is inside another holder's live lease
 node .claude/skills/lease/lease.mjs release --key "..." --reason "done"
 node .claude/skills/lease/lease.mjs list [--mine] [--no-net] [--json]
 node .claude/skills/lease/lease.mjs steal   --key "..." --reason "clone silent 40 minutes"   # Confirm tier
@@ -190,7 +201,8 @@ before it costs a working day. `OPOS_LEASE_ENFORCE=on|warn|off` overrides per in
 ## Tests
 
 ```bash
-node --test .claude/skills/lease/lib/keys.test.mjs .claude/skills/lease/lib/claims.test.mjs
+node --test .claude/skills/lease/lib/keys.test.mjs .claude/skills/lease/lib/claims.test.mjs .claude/skills/lease/lib/gate.test.mjs
+node --test .claude/skills/lease/test/commit-gate-task.test.mjs   # offline: commit-gate end to end against a stub gh
 node .claude/skills/lease/test/collision.mjs --rounds 20   # opens and closes a throwaway issue
 node .claude/skills/lease/test/scenarios.mjs               # stale clone, scope, crash, steal, cross-machine
 ```
