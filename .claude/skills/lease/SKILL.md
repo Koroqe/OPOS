@@ -38,7 +38,7 @@ This skill makes occupancy a fact any actor can check, on any machine, in one ca
 ## Inputs
 
 - `--key` — `issue:<owner>/<repo>#<N>` | `path:<glob>` | `process:<name>` | `branch:<name>`
-- `--scope` — comma-separated globs this holder may write (defaults to the glob for `path:` keys)
+- `--scope` — comma-separated globs this holder may write (defaults to the glob for `path:` keys); the flag may be repeated, and repeated values are added together
 - `--intent` — one line: what is being done. Mandatory for `path:**`.
 - `--ttl` — `45m`, `2700s`, `1h`. Defaults per runtime; hard cap 4h without `--long`.
 
