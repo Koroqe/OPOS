@@ -30,10 +30,10 @@ Per [`company/policies/autonomy-and-decision-rights.md`](../../company/policies/
 
 | Class | In this department |
 |---|---|
-| R0 | research (cited), ADRs, runbooks, ops scripts with tests in the leased area |
+| R0 | research (cited), ADRs, runbooks, ops scripts with tests in the leased area (not the safeguards under R3) |
 | R1 | dev/staging environments and dev deploys, commits to its own area |
 | R2 | by *using* a registered resource inside its task class: DNS on company domains, non-secret CI variables, environment config, account settings; production deploys through the project's gates |
-| R3 | writing secrets; granting, changing or revoking credentials, aliases and memberships; new or changed scheduled workflows; paid services; anything a customer sees before the release gates |
+| R3 | writing secrets; granting, changing or revoking credentials, aliases and memberships; new or changed scheduled workflows; paid services; anything a customer sees before the release gates; weakening a safeguard (a hook or the script it runs, a gate script, an `OPOS_*` switch, the lease `enforce` mode, `check-result` or the `result-checker` definition: never-automate invariant 6) |
 
 ## Escalation
 

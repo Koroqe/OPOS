@@ -161,8 +161,9 @@ overwrites an earlier record.
 
 ## Rollback
 
-Each run is one commit touching only `company/memory/`, with the subject `chore(memory): YYYY-MM-DD`. List
-them with `git log --format='%h %ad %s' --date=short -E --grep '^chore\(memory\): [0-9]' -- company/memory/`.
+Each run's memory changes are one commit touching only `company/memory/`, with the subject
+`chore(memory): YYYY-MM-DD`. List them with
+`git log --format='%h %ad %s' --date=short -E --grep '^chore\(memory\): [0-9]' -- company/memory/`.
 
 - **Undo the latest run:** `git revert --no-edit <its hash>`, then push.
 - **Undo everything since a run:** revert every run commit from the newest back to that one, newest first,

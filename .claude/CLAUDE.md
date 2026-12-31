@@ -78,9 +78,10 @@ department's own `deploy` skill), not through the SDLC commands.
   `check-result` PASS on the plan before and on the result after, and prepare
   R3 — money, counterparties, granting/changing/revoking access and secrets,
   schedules, contracts, hiring, adopting an agent, weakening a safeguard
-  (hooks, their scripts, `OPOS_*` switches, lease enforce mode, check-result;
-  never-automate invariant 6) — for a human to decide in one step. A granted
-  access or a derived document never lowers a class.
+  (hooks, their scripts, gate scripts, `OPOS_*` switches, lease enforce mode,
+  check-result and the result-checker definition; never-automate invariant 6)
+  — for a human to decide in one step. A granted access or a derived document
+  never lowers a class.
   Escalation goes straight to the holder of the right, not up a chain. Scale
   by running more instances of a role, not by designing more roles. Full text:
   `company/policies/autonomy-and-decision-rights.md` (company-owned; where it

@@ -51,9 +51,10 @@ structural answer: the maker never certifies its own result.
    not part of the claim. For R2 ask for at least two independent methods; honour a higher number
    from the calling process's `checker:` field.
 3. **Checker — verify** per its agent definition. `phase: plan` — is the class right (a secret, an
-   access change, a schedule or client-data deletion is R3, whatever the plan says), is the rollback
-   real, would the planned verification catch a failure? `phase: result` — the live system / primary
-   source / recomputation; different from the maker; looking for the failure; read-only.
+   access change, a schedule, client-data deletion or weakening a safeguard is R3, whatever the plan
+   says), is the rollback real, would the planned verification catch a failure? `phase: result` — the
+   live system / primary source / recomputation; different from the maker; looking for the failure;
+   read-only.
 4. **Maker — act on the verdict.**
    - `PASS` on the plan → the R2 action may proceed. `PASS` on the result → the result may be reported
      as done. The report names the method.

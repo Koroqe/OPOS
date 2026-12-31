@@ -52,7 +52,7 @@ actions of several classes.
 | **R0** | reversible and stays inside the company — no client data outside the places it is kept | the agent | does it, writes history |
 | **R1** | reversible but visible to the team | the agent | does it **and reports** in one line on the task issue |
 | **R2** | costly to undo, or touches production / shared infrastructure — **using an access already granted** | the agent — after a checker PASS on the **plan** and a checker PASS on the **result** (§4) | checks the plan, acts, checks the result; **rolls back** on a result FAIL |
-| **R3** | money; anything a customer or counterparty sees; **creating, changing or revoking access, credentials, secrets, aliases or memberships**; contracts and legal commitments; **deleting client data; moving client data to a new service or region**; hiring; putting a new agent into service; **new or changed scheduled workflows** and the `authority:` of a scheduled run; company priorities | **a human** (§3) | prepares everything to one click — draft, recommendation, options — and asks **one question** |
+| **R3** | money; anything a customer or counterparty sees; **creating, changing or revoking access, credentials, secrets, aliases or memberships**; contracts and legal commitments; **deleting client data; moving client data to a new service or region**; hiring; putting a new agent into service; **new or changed scheduled workflows** and the `authority:` of a scheduled run; **weakening a safeguard** (rule 3 below); company priorities | **a human** (§3) | prepares everything to one click — draft, recommendation, options — and asks **one question** |
 
 Examples. R0: analysis, a draft, a file in its own area, an issue or comment, labels, a branch, a
 read-only run. R1: an operational record committed to the default branch in its own area, closing an
@@ -70,10 +70,10 @@ payment, a strategic choice.
 2. It touches money, a counterparty, access, a contract, or client data leaving the place it is kept,
    even indirectly → R3, whatever its reversibility.
 3. The six OPOS never-automate invariants (credential and access grants, adopting an agent,
-   registering schedules, outbound writes, money, weakening a safeguard: hooks, their scripts,
-   `OPOS_*` switches, lease enforce mode, check-result) are always R3. **This policy never lowers
-   them, nor does a granted access, nor the ladder in §5** (§5 moves narrow outbound classes only,
-   under its own hard limits).
+   registering schedules, outbound writes, money, weakening a safeguard: hooks, their scripts, gate
+   scripts, `OPOS_*` switches, lease enforce mode, check-result and the result-checker definition)
+   are always R3. **This policy never lowers them, nor does a granted access, nor the ladder in §5**
+   (§5 moves narrow outbound classes only, under its own hard limits).
 4. **A granted access does not lower the class.** Once a human grants an access, *using* it inside its
    defined task class becomes agent work (R1/R2). Creating, changing, widening or revoking accesses,
    secrets, aliases and memberships stays R3 — including writing a secret with a token that technically
@@ -177,7 +177,7 @@ specific process can move down a rung — on evidence, not on confidence.
    is recorded as an explicit exception and decided by the holder, not left implicit.
 
 Moving up a rung is always the holder's decision (§3), never the agent's. Access, adopting an agent,
-schedules and money have no ladder.
+schedules, money and safeguards have no ladder.
 
 ## 6. Role and worker: how many agents a company needs
 
@@ -264,10 +264,10 @@ human's (R3, §1 rule 4).
 ## 11. What always stays human, and adoption switches
 
 Always human: the six never-automate invariants (access, adopting an agent, registering schedules,
-outbound outside the ladder, money, weakening a safeguard: hooks, their scripts, `OPOS_*` switches,
-lease enforce mode, check-result), signing and terms of contracts, deleting client data, moving
-client data to a new service or region, and company priorities. **The human who set a task answers for
-its result.**
+outbound outside the ladder, money, weakening a safeguard: hooks, their scripts, gate scripts,
+`OPOS_*` switches, lease enforce mode, check-result and the result-checker definition), signing and
+terms of contracts, deleting client data, moving client data to a new service or region, and company
+priorities. **The human who set a task answers for its result.**
 
 Some parts of this policy are safe to apply on day one; others need a human's word first. Record the
 state here; an agent reads this table, never writes it.
