@@ -38,16 +38,30 @@ export const EXIT = {
  */
 const OFFLINE_OK_COMMANDS = new Set(['check', 'commit-gate', 'list']);
 
+/*
+ * Flags whose value is a comma-separated list. Repeating one accumulates. Every other flag
+ * keeps last-wins. `--scope a --scope b` used to keep only `b`, with no warning: the lease
+ * was granted with a narrower scope than the caller asked for, and the miss surfaced only
+ * later, as a scope violation at the commit gate.
+ */
+const LIST_FLAGS = new Set(['scope']);
+
+function setFlag(out, name, value) {
+  if (LIST_FLAGS.has(name) && typeof out[name] === 'string' && typeof value === 'string') {
+    out[name] = `${out[name]},${value}`;
+  } else out[name] = value;
+}
+
 function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
       const eq = a.indexOf('=');
-      if (eq !== -1) { out[a.slice(2, eq)] = a.slice(eq + 1); continue; }
+      if (eq !== -1) { setFlag(out, a.slice(2, eq), a.slice(eq + 1)); continue; }
       const next = argv[i + 1];
-      if (next === undefined || next.startsWith('--')) out[a.slice(2)] = true;
-      else { out[a.slice(2)] = next; i++; }
+      if (next === undefined || next.startsWith('--')) setFlag(out, a.slice(2), true);
+      else { setFlag(out, a.slice(2), next); i++; }
     } else out._.push(a);
   }
   return out;
